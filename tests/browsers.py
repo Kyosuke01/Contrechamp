@@ -15,6 +15,7 @@ def parcours(page, nom, chromium):
         expect(page.locator("#nom")).to_have_text(nom, timeout=30000)
     page.wait_for_function("v.readyState >= 2 && v.duration > 4 && v.videoWidth === 640", timeout=30000)
     page.get_by_role("button", name="Films").click()  # repartir pendant que la bande d'images se dessine encore
+    expect(page.locator("#films .film", has_text=nom).locator(".vue svg")).to_have_count(0)
     page.locator("#films .film", has_text=nom).click()
     expect(page.locator("#son")).to_be_visible(timeout=30000)  # les ondes du son
     page.wait_for_function("v.readyState >= 2")
@@ -54,6 +55,8 @@ def parcours(page, nom, chromium):
     page.get_by_role("button", name="Films").click()
     carte = page.locator("#films .film", has_text=nom)
     expect(carte.locator("time")).not_to_be_empty(timeout=30000)
+    expect(carte.locator(".vue svg")).to_be_visible()  # tout est coché : le film porte l'icône
+    page.screenshot(path=f"{nom}, traité.png")
     page.on("dialog", lambda d: d.accept())
     carte.hover()
     carte.locator("> button").last.click()

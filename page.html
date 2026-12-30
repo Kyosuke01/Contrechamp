@@ -36,6 +36,7 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 #films .ouvre:focus-visible { outline:0 }
 #films time { position:absolute; right:8px; bottom:8px; padding:0 6px; border-radius:4px; background:#000000b3; color:#fff; font-size:12px }
 #films time:empty { display:none }
+#films .vue svg { position:absolute; right:8px; top:8px; width:28px; height:28px; padding:6px; border-radius:50%; background:var(--accent); color:var(--creux); stroke-width:2.5 }
 #films b { grid-column:1; padding-right:32px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #films .etat { grid-column:1; color:var(--doux) }
 #films .reste { color:var(--accent) }
@@ -232,6 +233,7 @@ async function accueil() {
     image.dataset.film = chemin('/film#t=5', f.nom); image.preload = 'metadata'; image.muted = true; vues.observe(image)
     image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
     vue.append(image, duree); o.title = f.nom
+    if (f.total && !reste) vue.append(icone('coche'))
     o.append(vue, cree('b', '', f.nom), cree('span', reste ? 'etat reste' : 'etat', reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
     o.onclick = () => location.hash = encodeURIComponent(f.nom)
     li.append(cree('div', 'chapitre', c < 0 || i && numero(l[i - 1])[0] === c ? '' : c ? `Chapitre ${c}` : 'Ouverture'), o, bouton('corbeille', 'Mettre à la Corbeille', essaie(async () => {
