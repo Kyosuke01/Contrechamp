@@ -438,7 +438,7 @@ addEventListener('pagehide', () => { finalise(); if (film) localStorage['positio
 const copie = essaie(async (liste, b, nom) => {
   const texte = [`Commentaires sur le film « ${film} »`,
     ...liste.map(c => `À ${secondes(c.seconde)}${c.plan ? `, plan « ${c.plan} »` : ''}${c.traits?.length ? ', avec un dessin sur l\'image' : ''}\n${c.texte}`),
-    `Images de ces moments, sur mon Mac : ${data.dossier}/images`].join('\n\n')
+    `Images de ces moments, sur mon ordinateur : ${data.dossier}${data.dossier.includes('\\') ? '\\' : '/'}images`].join('\n\n')
   try { await navigator.clipboard.writeText(texte) } catch { throw Error('Le navigateur a refusé la copie. Clique dans la page, puis réessaie') }
   b.replaceChildren(icone('coche'), nom ? 'Copié' : ''); setTimeout(() => b.replaceChildren(icone('copie'), nom), 1500)
 })

@@ -6,3 +6,7 @@ Contrechamp.app/
 
 .DS_Store
 __pycache__/
+build/
+dist/
+*.spec
+icone.ico
