@@ -38,3 +38,7 @@ Name: "{autodesktop}\Contrechamp"; Filename: "{app}\Contrechamp.exe"
 
 [Run]
 Filename: "{app}\Contrechamp.exe"; Description: "Ouvrir Contrechamp"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+; Un Contrechamp resté ouvert garderait ses fichiers : la désinstallation serait incomplète.
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Contrechamp.exe"; Flags: runhidden; RunOnceId: "Fermer"
