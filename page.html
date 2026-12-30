@@ -5,8 +5,8 @@
 <title>Contrechamp</title>
 <link rel="icon" id="icone" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23171717%22/%3E%3Cg stroke-width=%221.6%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.5 7.5v11.4L17 13.2z%22 fill=%22%233ecbff%22 stroke=%22%233ecbff%22/%3E%3Cpath d=%22M24.5 13.1v11.4L15 18.8z%22 fill=%22%23fff%22 stroke=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
-/* Gris sans teinte, pour ne pas fausser les couleurs du film. Le bleu montre où agir et où on en est : il se distingue du rouge du crayon. Le rouge est celui du crayon : il ne sert qu'aux remarques. */
-:root { --fond:#262626; --creux:#171717; --haut:#363636; --trait:#ffffff17; --texte:#ededed; --doux:#a8a8a8; --accent:#3ecbff; --crayon:#ff4133; color-scheme:dark }
+/* Gris sans teinte, pour ne pas fausser les couleurs du film. Le bleu montre où agir et où on en est : il se distingue du rouge du crayon. Le rouge est celui du crayon : il ne sert qu'aux remarques. Le vert ne dit qu'une chose : film validé. */
+:root { --fond:#262626; --creux:#171717; --haut:#363636; --trait:#ffffff17; --texte:#ededed; --doux:#a8a8a8; --accent:#3ecbff; --crayon:#ff4133; --valide:#3ddc84; color-scheme:dark }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 body { margin:0; height:100vh; background:var(--fond); color:var(--texte); font:14px/20px -apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow:hidden }
@@ -37,6 +37,10 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 #films time { position:absolute; right:8px; bottom:8px; padding:0 6px; border-radius:4px; background:#000000b3; color:#fff; font-size:12px }
 #films time:empty { display:none }
 #films .vue svg { position:absolute; right:8px; top:8px; width:28px; height:28px; padding:6px; border-radius:50%; background:var(--accent); color:var(--creux); stroke-width:2.5 }
+#films .valide .vue { background:#00a651 }
+#films .valide video { filter:grayscale(1); opacity:.4 }
+#films .valide .vue svg { inset:0; margin:auto; width:64px; height:64px; padding:16px; background:var(--creux); color:var(--valide) }
+#films .valide .etat { color:var(--valide) }
 #films b { grid-column:1; padding-right:32px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #films .etat { grid-column:1; color:var(--doux) }
 #films .reste { color:var(--accent) }
@@ -69,6 +73,9 @@ body.survol::after { content:"Lâche la vidéo"; position:fixed; inset:0; z-inde
 #liste .reponse { display:flex; gap:8px; margin-top:4px; color:var(--doux) }
 #liste .actes { grid-column:2; display:flex; margin:4px 0 0 -8px }
 #liste .actes button:hover { background:#ffffff1a }
+#valider { margin:0 8px 8px; background:var(--haut); color:var(--texte) }
+#valider:hover { background:#454545 }
+#valider.valide { background:var(--valide); color:var(--creux); font-weight:500 }
 #form { margin:8px; padding:4px; background:var(--creux); border-radius:12px }
 #form:focus-within { box-shadow:0 0 0 1px var(--accent) }
 textarea { display:block; width:100%; min-height:36px; max-height:40vh; field-sizing:content; resize:none; background:none; border:0; outline:0; padding:8px }
@@ -154,6 +161,7 @@ kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; ba
       <textarea id="texte" rows="1"></textarea>
       <div id="outils"><button type="button" id="gommer">Effacer le dessin</button><button type="button" id="annuler">Annuler</button><button id="ajouter" class="fort">Ajouter</button></div>
     </form>
+    <button id="valider"></button>
   </aside>
   <div id="bas">
     <div id="commandes">
@@ -181,6 +189,7 @@ kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; ba
   <dt><kbd>V</kbd></dt><dd>Changer de vitesse</dd>
   <dt><kbd>M</kbd></dt><dd>Couper le son</dd>
   <dt><kbd>F</kbd></dt><dd>Plein écran</dd>
+  <dt><kbd>O</kbd></dt><dd>Valider le film</dd>
 </dl></dialog>
 
 <script>
@@ -232,12 +241,12 @@ async function accueil() {
   l.sort((a, b) => { const x = numero(a), y = numero(b); return x[0] - y[0] || x[1] - y[1] })
   vues.disconnect(); $('depot').hidden = !!l.length; $('nouveau').hidden = !l.length
   $('films').replaceChildren(...l.map((f, i) => {
-    const li = cree('li', 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), image = cree('video'), duree = cree('time'), reste = f.total - f.faits, [c] = numero(f)
+    const li = cree('li', f.valide ? 'film valide' : 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), image = cree('video'), duree = cree('time'), reste = f.total - f.faits, [c] = numero(f)
     image.dataset.film = chemin('/film#t=5', f.nom); image.preload = 'metadata'; image.muted = true; vues.observe(image)
     image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
     vue.append(image, duree); o.title = f.nom
-    if (f.total && !reste) vue.append(icone('coche'))
-    o.append(vue, cree('b', '', f.nom), cree('span', reste ? 'etat reste' : 'etat', reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
+    if (f.valide || f.total && !reste) vue.append(icone('coche'))
+    o.append(vue, cree('b', '', f.nom), cree('span', reste && !f.valide ? 'etat reste' : 'etat', f.valide ? 'Validé' + (reste ? `, ${reste} à traiter` : '') : reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
     o.onclick = () => location.hash = encodeURIComponent(f.nom)
     li.append(cree('div', 'chapitre', c < 0 || i && numero(l[i - 1])[0] === c ? '' : c ? `Chapitre ${c}` : 'Ouverture'), o, bouton('corbeille', 'Mettre à la Corbeille', essaie(async () => {
       if (!confirm(`Mettre « ${f.nom} » et ses commentaires à la Corbeille ?`)) return
@@ -328,6 +337,11 @@ v.onplay = () => { traits = []; choisi = null; dessine() }
 v.onpause = () => { localStorage['position ' + film] = v.currentTime; moment() }
 v.onended = () => { if (boucle) { v.currentTime = boucle.debut; v.play() } }
 
+// Le film est retenu : la personne a pu en ouvrir un autre avant de cliquer sur « Annuler ».
+const valide = essaie(async (oui, f) => {
+  await envoie(chemin('/valide', f), { valide: oui }); await (film ? relis() : accueil())
+  dis(oui ? 'Film validé' : 'Validation annulée', oui && 'Annuler', () => valide(false, f))
+})
 const actions = {
   lire: joue, depart: joue,
   boucler() { boucle = boucle ? null : planA(v.currentTime) || { debut: 0 }; $('boucler').ariaPressed = !!boucle },
@@ -336,6 +350,11 @@ const actions = {
   agrandir() { document.fullscreenElement ? document.exitFullscreen() : $('ecran').requestFullscreen() },
   aide() { $('touches').showModal() },
   sortir() { location.hash = '' },
+  valider() {
+    const n = visibles().filter(c => !c.fait).length, f = film
+    if (data.valide || !n) return valide(!data.valide, f)
+    dis(n > 1 ? `Il reste ${n} commentaires à traiter` : 'Il reste un commentaire à traiter', 'Valider quand même', () => valide(true, f))
+  },
   gommer() { traits = []; dessine(); $('texte').focus() },
   annuler() { quitteModif(); traits = []; dessine() },
 }
@@ -345,12 +364,13 @@ function saute(sens) {
   const l = [...data.plans.map(p => p.debut)], t = v.currentTime
   va(sens > 0 ? l.find(d => d > t + .02) ?? t : l.findLast(d => d < t - .3) ?? 0)
 }
+const reduis = () => document.fullscreenElement && document.exitFullscreen()
 addEventListener('keydown', e => {
   if (!film || e.target.matches('textarea') || e.metaKey || e.ctrlKey || e.altKey || $('touches').open) return
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
   if (k === ' ' && e.target.matches('button')) return
   const f = { ' ': joue, ArrowLeft: () => va(v.currentTime - (e.shiftKey ? 1 : data.image)), ArrowRight: () => va(v.currentTime + (e.shiftKey ? 1 : data.image)), ArrowUp: () => saute(-1), ArrowDown: () => saute(1),
-    c: async () => { if (document.fullscreenElement) await document.exitFullscreen(); $('texte').focus() }, b: actions.boucler, v: actions.vitesse, m: actions.couper, f: actions.agrandir, '?': actions.aide }[k]
+    c: async () => { await reduis(); $('texte').focus() }, o: async () => { if (!e.repeat) { await reduis(); actions.valider() } }, b: actions.boucler, v: actions.vitesse, m: actions.couper, f: actions.agrandir, '?': actions.aide }[k]
   if (f) { e.preventDefault(); f() }
 })
 
@@ -422,6 +442,7 @@ $('form').onsubmit = essaie(async e => {
   try {
     const image = await photo(), seconde = v.currentTime
     await envoie(chemin(), { id: modifie, seconde, plan: planA(seconde)?.nom || '', zone: zone(), traits, texte, image })
+    if (data.valide) dis("Avec ce commentaire, le film n'est plus validé")
     modifie = choisi = null; traits = []; champ.value = ''; champ.blur()
     await relis(); dessine()
   } finally { $('ajouter').disabled = false }
@@ -481,6 +502,8 @@ function dessine() {
     return li
   }))
   $('copier').hidden = !l.some(c => !c.fait)
+  $('valider').className = data.valide ? 'valide' : ''; $('valider').title = data.valide ? 'Annuler la validation (O)' : 'Valider le film (O)'
+  $('valider').replaceChildren(icone('coche'), data.valide ? 'Film validé' : 'Valider le film')
   moment()
 }
 let etatLecture, etatSon

@@ -1,11 +1,11 @@
 ---
 name: contrechamp
-description: Lire et traiter les commentaires laissés sur un film dans Contrechamp, y répondre, ou poser une nouvelle version à relire. À utiliser dès qu'on parle de retours sur une vidéo ou une cinématique.
+description: Lire et traiter les commentaires laissés sur un film dans Contrechamp, y répondre, poser une nouvelle version à relire, ou savoir quels films sont validés. À utiliser dès qu'on parle de retours sur une vidéo ou une cinématique.
 ---
 
 # Contrechamp
 
-Contrechamp est une page locale où une personne commente un film sur une timeline et dessine sur l'image. Tu lis ses commentaires, tu corriges le film, tu réponds, puis tu poses la nouvelle version.
+Contrechamp est une page locale où une personne commente un film sur une timeline et dessine sur l'image. Tu lis ses commentaires, tu corriges le film, tu réponds, puis tu poses la nouvelle version. Quand le film lui convient, la personne le valide.
 
 ## Trouver les films
 
@@ -24,9 +24,30 @@ films/Mon film/
   shots.txt           les plans, facultatif
 ```
 
+## Savoir où en est chaque film
+
+`valide`, en haut de `commentaires.json`, vaut `true` quand la personne a validé ce film. S'il est absent ou vaut `false`, le film n'est pas validé.
+
+La commande `list` donne une ligne par film, le plus récent d'abord, avec son état après une tabulation :
+
+```
+Ouverture, version 2	validé
+Le port	2 à traiter
+Ouverture	traité
+La tempête	sans commentaire
+```
+
+Elle se lance comme `add`, plus bas : `python3 contrechamp.py list`. Sous Windows, le programme installé n'affiche rien : lis les fichiers.
+
+- **validé** : c'est cette version, et elle seule, que la personne veut utiliser. Ne la refais pas et ne la remplace pas.
+- **traité** : tous les commentaires sont cochés, mais la personne n'a rien validé.
+- **sans commentaire** : ne le prends pas pour un accord. Demande à la personne si elle valide le film.
+- Une nouvelle version n'est jamais validée d'office, même si l'ancienne l'était. Un nouveau commentaire retire la validation.
+- Un film peut être validé avec des commentaires encore ouverts (« validé, 2 à traiter ») : demande à la personne s'il faut les traiter dans une prochaine version.
+
 ## Lire les commentaires
 
-`commentaires.json` contient `film`, son nom, et `commentaires`, la liste, dans l'ordre du film :
+`commentaires.json` contient `film`, son nom, `valide`, et `commentaires`, la liste, dans l'ordre du film. Voici un commentaire :
 
 ```json
 {
@@ -91,6 +112,7 @@ Dis ensuite à la personne quel film t'attend dans Contrechamp, et ce qu'elle do
 
 ## À éviter
 
+- Écrire `valide` toi-même : c'est la décision de la personne, avec le bouton **Valider le film**.
 - Cocher un commentaire sans avoir revu le film.
 - Remplacer `film.mp4` dans un dossier existant : les commentaires ne correspondraient plus aux images.
 - Supprimer un film ou un commentaire. C'est à la personne de le faire, depuis la page.

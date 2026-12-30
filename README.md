@@ -11,6 +11,7 @@
 - **Commente** un moment précis, et dessine sur l'image pour montrer de quoi tu parles.
 - **Copie** tous tes retours d'un clic, avec les minutages, pour les coller dans un message.
 - **Coche** ce qui est fait au fil des corrections.
+- **Valide** le film quand il est bon, même sans commentaire : sa miniature passe en vert.
 
 Pratique avec un **agent IA** : il crée une cinématique, tu lui montres quoi corriger, il te répond sous chaque commentaire.
 
@@ -46,12 +47,13 @@ python3 contrechamp.py
 1. Glisse une vidéo mp4, mov, m4v ou webm dans la page.
 2. Mets en pause, dessine sur l'image si besoin, et écris ton commentaire.
 3. Clique sur **Copier** et colle tes retours où tu veux.
+4. Quand le film est bon, clique sur **Valider le film**. Un nouveau commentaire retire la validation.
 
 Le bouton clavier, en bas à droite, montre tous les raccourcis.
 
 ## Avec un agent IA
 
-Un [skill](skills/contrechamp/SKILL.md) apprend à ton IA à se servir de Contrechamp : trouver tes retours, regarder tes dessins, te répondre sous chaque commentaire et poser la nouvelle version.
+Un [skill](skills/contrechamp/SKILL.md) apprend à ton IA à se servir de Contrechamp : trouver tes retours, regarder tes dessins, te répondre sous chaque commentaire, poser la nouvelle version et savoir quels films tu as validés.
 
 - **Claude Code** : tape `/plugin marketplace add Kyosuke01/Contrechamp`, puis `/plugin install contrechamp@contrechamp`.
 - **Claude** : ajoute `Contrechamp-skill.zip`, de la [dernière version](https://github.com/Kyosuke01/Contrechamp/releases/latest), dans tes skills.

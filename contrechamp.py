@@ -1,6 +1,7 @@
 """Contrechamp : commenter un film sur une timeline. Tout reste sur l'ordinateur.
     contrechamp.py                        ouvre l'outil
     contrechamp.py add film [shots.txt]   pose un film sans ouvrir de fenêtre ; shots.txt : une ligne « seconde nom du plan » par plan
+    contrechamp.py list                   dit où en est chaque film : validé, à traiter ou traité
     contrechamp.py check                  essai rapide, sans toucher aux films
     contrechamp.py version                donne le numéro de version
 Les films vont dans films/ à côté du programme, ou dans ~/Contrechamp/films quand Contrechamp est installé depuis un paquet.
@@ -8,7 +9,7 @@ Chaque film a son dossier : films/<nom>/ avec film.*, commentaires.json, shots.t
 import base64, errno, filecmp, http.client, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 ICI = pathlib.Path(__file__).resolve().parent
 PAQUET = hasattr(sys, "frozen")  # programme Windows ou Mac fabriqué par PyInstaller
 FILMS = (pathlib.Path.home() / "Contrechamp" if PAQUET or ICI == pathlib.Path("/usr/share/contrechamp") else ICI) / "films"
@@ -96,6 +97,7 @@ def note(dossier, c):
                  traits=[[round(float(n), 1) for n in t] for t in c.get("traits", [])], texte=texte, image=f"images/{x['id']}.jpg", fait=False, reponse=x.get("reponse", ""))
         (dossier / x["image"]).write_bytes(image)
         tous.sort(key=lambda x: x["seconde"])
+        d["valide"] = False  # une nouvelle remarque remet le film en jeu
         ecris(dossier, d)
 
 
@@ -106,6 +108,23 @@ def coche(dossier, i, fait):
             if x["id"] == i:
                 x["fait"] = bool(fait)
         ecris(dossier, d)
+
+
+def valide(dossier, oui):
+    with verrou:
+        ecris(dossier, {**lis(dossier), "valide": bool(oui)})
+
+
+def liste():
+    """Les films, le plus récent d'abord, avec leur état."""
+    with verrou:  # Windows refuse de remplacer un fichier qu'on est en train de lire
+        ds = sorted((d for d in FILMS.iterdir() if (d / "commentaires.json").exists()), key=lambda d: -d.stat().st_ctime)
+        return [{"nom": d.name, "total": len(c), "faits": sum(bool(x.get("fait")) for x in c), "valide": bool(f.get("valide"))} for d in ds for f in [lis(d)] for c in [f["commentaires"]]]
+
+
+def etat(f):
+    reste = f["total"] - f["faits"]
+    return ", ".join(["validé"] * f["valide"] + [f"{reste} à traiter"] * bool(reste)) or ("traité" if f["total"] else "sans commentaire")
 
 
 def efface(dossier, i):
@@ -176,10 +195,7 @@ class Page(BaseHTTPRequestHandler):
         if p == [""]:
             return self.rend((ICI / "page.html").read_bytes(), "text/html")
         if p == ["films"]:
-            with verrou:  # Windows refuse de remplacer un fichier qu'on est en train de lire
-                ds = sorted((d for d in FILMS.iterdir() if (d / "commentaires.json").exists()), key=lambda d: -d.stat().st_ctime)
-                l = [{"nom": d.name, "total": len(c), "faits": sum(bool(x.get("fait")) for x in c)} for d in ds for c in [lis(d)["commentaires"]]]
-            return self.rend(l)
+            return self.rend(liste())
         if p[0] == "films" and len(p) == 2:
             d = self.dossier(p[1])
             with verrou:
@@ -234,7 +250,9 @@ class Page(BaseHTTPRequestHandler):
             finally:
                 os.unlink(t.name)
         corps = json.loads(self.rfile.read(reste))
-        if len(p) == 3:
+        if p[2:] == ["valide"]:
+            valide(self.dossier(p[1]), corps["valide"])
+        elif len(p) == 3:
             coche(self.dossier(p[1]), int(p[2]), corps["fait"])
         else:
             note(self.dossier(p[1]), corps)
@@ -279,6 +297,10 @@ def verifie():
         assert k["texte"] == "encore" and not k["fait"]  # un commentaire modifié est à refaire
         coche(d, 1, True); assert [k["fait"] for k in lis(d)["commentaires"]] == [False, True, False]
         efface(d, 1); assert [k["id"] for k in lis(d)["commentaires"]] == [2, 3] and not (d / "images/1.jpg").exists()
+        coche(d, 2, True)
+        valide(d, True); f = next(f for f in liste() if f["nom"] == d.name); assert f["valide"] and etat(f) == "validé, 1 à traiter"
+        note(d, c); assert not lis(d)["valide"]  # une nouvelle remarque retire la validation
+        assert [etat({"total": t, "faits": n, "valide": v}) for t, n, v in ((0, 0, True), (2, 2, False), (0, 0, False))] == ["validé", "traité", "sans commentaire"]
         (d / "shots.txt").write_text("0 Début\n2,5 La suite\n", "utf-8"); assert plans(d)[1] == {"debut": 2.5, "nom": "La suite"}
         serveur = Serveur(("127.0.0.1", 0), Page)
         PORT = serveur.server_address[1]
@@ -299,6 +321,7 @@ def verifie():
         assert json.loads(demande("POST", "/depose/L'été, 2.webm", film)[2]) == {"nom": "L'été, 2"}
         assert demande("GET", "/films/L'été, 2/film") == (200, "video/webm", film)
         assert demande("GET", "/films/L'été, 2/film", Range="bytes=255-256") == (206, "video/webm", b"\xff\x00")
+        assert demande("POST", "/films/L'été, 2/valide", '{"valide": true}')[0] == 200 and lis(FILMS / "L'été, 2")["valide"]
         assert demande("GET", "/films", Origin="http://ailleurs.test")[0] == 403
         assert not list(FILMS.glob(".arrive-*"))
         serveur.shutdown(); serveur.server_close()
@@ -319,6 +342,8 @@ def main(args):
             shutil.copyfile(args[2], d / "shots.txt")
             plans(d)  # échoue tout de suite si une ligne n'est pas « seconde nom »
         return print(d)
+    if args == ["list"]:
+        return print(*(f"{f['nom']}\t{etat(f)}" for f in liste()), sep="\n")
     if args not in ([], ["open"]):
         sys.exit(__doc__)
     try:

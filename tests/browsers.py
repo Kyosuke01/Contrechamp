@@ -73,8 +73,32 @@ def parcours(page, nom, chromium):
     page.locator(".actes button").first.click(delay=50)
     expect(page.locator("#liste li.fait")).to_have_count(1)
 
+    # Valider se fait au clavier ou à la souris, s'annule, et tombe avec une nouvelle remarque
+    page.locator("#liste li .actes button").first.click()
+    expect(page.locator("#liste li.fait")).to_have_count(0)
+    page.keyboard.press("o")
+    expect(page.locator("#message")).to_contain_text("Il reste un commentaire à traiter")
+    expect(page.locator("#valider")).to_have_text("Valider le film")
+    page.get_by_role("button", name="Valider quand même").click()
+    expect(page.locator("#valider")).to_have_text("Film validé")
+    page.fill("#texte", "Encore une remarque")
+    page.click("#ajouter")
+    expect(page.locator("#liste li")).to_have_count(2)
+    expect(page.locator("#valider")).to_have_text("Valider le film")
+    for _ in range(2):
+        page.locator("#liste li:not(.fait)").first.click()
+        page.locator("#liste li.choisi .actes button").first.click()
+        page.wait_for_function("data.commentaires.find(c => c.id === choisi).fait")
+    page.click("#valider")
+    expect(page.locator("#valider")).to_have_text("Film validé")
+    page.screenshot(path=f"{nom}, validé.png")
     page.get_by_role("button", name="Films").click()
     carte = page.locator("#films .film", has_text=nom)
+    expect(carte.locator(".etat")).to_have_text("Validé")
+    expect(carte.locator("time")).not_to_be_empty(timeout=30000)
+    page.screenshot(path=f"{nom}, liste.png")
+    page.locator("#message button").click()  # « Annuler », depuis la liste
+    expect(carte.locator(".etat")).to_have_text("Tout est fait")
     expect(carte.locator("time")).not_to_be_empty(timeout=30000)
     expect(carte.locator(".vue svg")).to_be_visible()  # tout est coché : le film porte l'icône
     page.screenshot(path=f"{nom}, traité.png")
