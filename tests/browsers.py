@@ -1,5 +1,5 @@
 """Suit le parcours d'une personne dans de vrais navigateurs, sur un Contrechamp déjà ouvert : importer, lire, dessiner, commenter, copier, jeter.
-    python essais/parcours.py chrome firefox     (demande Playwright)"""
+    python tests/browsers.py chrome firefox     (demande Playwright)"""
 import pathlib, sys, tempfile
 from playwright.sync_api import expect, sync_playwright
 

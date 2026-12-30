@@ -2,14 +2,14 @@
 # Fabrique le paquet Debian et Ubuntu dans dist/
 set -e
 cd "$(dirname "$0")/.."
-version=$(python3 -B outil.py version)
+version=$(python3 -B contrechamp.py version)
 d=$(mktemp -d)
 chmod 755 "$d"
 mkdir -p "$d/DEBIAN" "$d/usr/bin" "$d/usr/share/applications" "$d/usr/share/icons/hicolor/scalable/apps" "$d/usr/share/doc/contrechamp" dist
-install -D -m 644 -t "$d/usr/share/contrechamp" outil.py page.html
+install -D -m 644 -t "$d/usr/share/contrechamp" contrechamp.py page.html
 install -m 644 docs/logo.svg "$d/usr/share/icons/hicolor/scalable/apps/contrechamp.svg"
 install -m 644 LICENSE LICENSE-lucide "$d/usr/share/doc/contrechamp"
-printf '#!/bin/sh\nexec python3 -B /usr/share/contrechamp/outil.py "$@"\n' > "$d/usr/bin/contrechamp"
+printf '#!/bin/sh\nexec python3 -B /usr/share/contrechamp/contrechamp.py "$@"\n' > "$d/usr/bin/contrechamp"
 chmod 755 "$d/usr/bin/contrechamp"
 cat > "$d/usr/share/applications/contrechamp.desktop" <<'FIN'
 [Desktop Entry]

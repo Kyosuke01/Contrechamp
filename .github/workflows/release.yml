@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   essais:
-    uses: ./.github/workflows/essais.yml
+    uses: ./.github/workflows/tests.yml
   brouillon:
     needs: essais
     runs-on: ubuntu-latest
@@ -21,7 +21,7 @@ jobs:
       VERSION: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
-      - run: test "v$(python3 -B outil.py version)" = "$VERSION"
+      - run: test "v$(python3 -B contrechamp.py version)" = "$VERSION"
       - uses: actions/download-artifact@v8
         with:
           pattern: paquet-*

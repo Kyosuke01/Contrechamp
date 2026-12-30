@@ -38,7 +38,7 @@ Autre Linux, ou envie de partir du code ? Il suffit de Python 3.9 :
 ```sh
 git clone https://github.com/Kyosuke01/Contrechamp.git
 cd Contrechamp
-python3 outil.py
+python3 contrechamp.py
 ```
 
 ## Utiliser
@@ -58,7 +58,7 @@ films/Mon film/
   film.mp4
   commentaires.json
   images/1.jpg        l'image du commentaire 1, avec ton dessin
-  plans.txt           facultatif
+  shots.txt           facultatif
 ```
 
 Dans `commentaires.json`, chaque commentaire donne la seconde, le texte et l'image :
@@ -79,10 +79,10 @@ L'agent corrige le film, puis remplit `reponse` et passe `fait` à `true`. Sa r�
 Il peut aussi poser un film lui-même, avec la liste de ses plans :
 
 ```sh
-python3 outil.py ajoute film.mp4 plans.txt
+python3 contrechamp.py add film.mp4 shots.txt
 ```
 
-`plans.txt` contient une ligne par plan, avec la seconde où il commence et son nom : `4.5 Vers le phare`. Avec le paquet Linux, la commande est `contrechamp ajoute film.mp4 plans.txt`.
+`shots.txt` contient une ligne par plan, avec la seconde où il commence et son nom : `4.5 Vers le phare`. Avec le paquet Linux, la commande est `contrechamp add film.mp4 shots.txt`.
 
 ## Licence
 

@@ -1,9 +1,10 @@
 """Contrechamp : commenter un film sur une timeline. Tout reste sur l'ordinateur.
-    outil.py                              ouvre l'outil
-    outil.py version                      donne le numéro de version
-    outil.py ajoute film [plans.txt]      pose un film sans ouvrir de fenêtre ; plans.txt : une ligne « seconde nom du plan » par plan
+    contrechamp.py                        ouvre l'outil
+    contrechamp.py add film [shots.txt]   pose un film sans ouvrir de fenêtre ; shots.txt : une ligne « seconde nom du plan » par plan
+    contrechamp.py check                  essai rapide, sans toucher aux films
+    contrechamp.py version                donne le numéro de version
 Les films vont dans films/ à côté du programme, ou dans ~/Contrechamp/films quand Contrechamp est installé depuis un paquet.
-Chaque film a son dossier : films/<nom>/ avec film.*, commentaires.json, plans.txt et images/."""
+Chaque film a son dossier : films/<nom>/ avec film.*, commentaires.json, shots.txt et images/."""
 import base64, errno, filecmp, http.client, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -11,7 +12,7 @@ VERSION = "1.0.0"
 ICI = pathlib.Path(__file__).resolve().parent
 PAQUET = hasattr(sys, "frozen")  # programme Windows ou Mac fabriqué par PyInstaller
 FILMS = (pathlib.Path.home() / "Contrechamp" if PAQUET or ICI == pathlib.Path("/usr/share/contrechamp") else ICI) / "films"
-PORT = int(os.environ.get("COMMENTAIRES_PORT", 8791))
+PORT = int(os.environ.get("CONTRECHAMP_PORT", 8791))
 URL = f"http://localhost:{PORT}"
 REPOS = 600  # secondes sans visite avant de s'arrêter tout seul
 VIDEOS = (".mp4", ".mov", ".m4v", ".webm")
@@ -73,8 +74,8 @@ def ecris(dossier, d):
 
 
 def plans(dossier):
-    f = dossier / "plans.txt"
-    lignes = [l.split(None, 1) for l in f.read_text("utf-8").splitlines() if l.strip()] if f.exists() else []
+    f = next((f for f in (dossier / "shots.txt", dossier / "plans.txt") if f.exists()), None)  # plans.txt : ancien nom
+    lignes = [l.split(None, 1) for l in f.read_text("utf-8").splitlines() if l.strip()] if f else []
     return [{"debut": float(l[0].replace(",", ".")), "nom": l[1] if len(l) > 1 else ""} for l in lignes]
 
 
@@ -255,7 +256,7 @@ def arret():
 
 
 def verifie():
-    """Essai rapide sur un dossier jetable : outil.py verifie"""
+    """Essai rapide sur un dossier jetable : contrechamp.py check"""
     global FILMS, PORT, URL
     with tempfile.TemporaryDirectory() as t:
         FILMS = pathlib.Path(t) / "films"
@@ -278,7 +279,7 @@ def verifie():
         assert k["texte"] == "encore" and not k["fait"]  # un commentaire modifié est à refaire
         coche(d, 1, True); assert [k["fait"] for k in lis(d)["commentaires"]] == [False, True, False]
         efface(d, 1); assert [k["id"] for k in lis(d)["commentaires"]] == [2, 3] and not (d / "images/1.jpg").exists()
-        (d / "plans.txt").write_text("0 Début\n2,5 La suite\n", "utf-8"); assert plans(d)[1] == {"debut": 2.5, "nom": "La suite"}
+        (d / "shots.txt").write_text("0 Début\n2,5 La suite\n", "utf-8"); assert plans(d)[1] == {"debut": 2.5, "nom": "La suite"}
         serveur = Serveur(("127.0.0.1", 0), Page)
         PORT = serveur.server_address[1]
         URL = f"http://localhost:{PORT}"
@@ -305,19 +306,21 @@ def verifie():
 
 
 def main(args):
-    if args == ["verifie"]:
+    if args == ["check"]:
         return verifie()
     if args == ["version"]:
         return print(VERSION)
     if PAQUET and sys.platform == "darwin" and not args:  # sans ce relais, un second double-clic ne rouvrirait pas la page
-        return subprocess.Popen([sys.executable, "ouvre"], start_new_session=True)
+        return subprocess.Popen([sys.executable, "open"], start_new_session=True)
     FILMS.mkdir(parents=True, exist_ok=True)
-    if args[:1] == ["ajoute"]:
+    if args[:1] == ["add"] and len(args) in (2, 3):
         d = range_film(args[1], pathlib.Path(args[1]).name)
         if args[2:]:
-            shutil.copyfile(args[2], d / "plans.txt")
+            shutil.copyfile(args[2], d / "shots.txt")
             plans(d)  # échoue tout de suite si une ligne n'est pas « seconde nom »
         return print(d)
+    if args not in ([], ["open"]):
+        sys.exit(__doc__)
     try:
         serveur = Serveur(("127.0.0.1", PORT), Page)
     except OSError as e:
@@ -325,7 +328,7 @@ def main(args):
             raise
         return webbrowser.open(URL)  # l'outil tourne déjà
     threading.Thread(target=arret, daemon=True).start()
-    if not os.environ.get("COMMENTAIRES_SANS_FENETRE"):
+    if not os.environ.get("CONTRECHAMP_NO_BROWSER"):
         webbrowser.open(URL)
     serveur.serve_forever()
 

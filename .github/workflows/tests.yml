@@ -11,7 +11,7 @@ permissions:
 
 env:
   PYTHONUTF8: 1
-  COMMENTAIRES_SANS_FENETRE: 1
+  CONTRECHAMP_NO_BROWSER: 1
 
 jobs:
   programme:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: python -B outil.py verifie
+      - run: python -B contrechamp.py check
 
   paquet:
     name: Paquet ${{ matrix.nom }}
@@ -53,41 +53,41 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          ./paquets/windows.ps1
+          ./packaging/windows.ps1
           $installe = Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru
           if ($installe.ExitCode) { exit 1 }
           $exe = "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe"
-          if ((Start-Process $exe verifie -Wait -PassThru).ExitCode) { exit 1 }
+          if ((Start-Process $exe check -Wait -PassThru).ExitCode) { exit 1 }
           Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
       - name: Fabriquer et installer (Linux)
         if: runner.os == 'Linux'
         run: |
-          ./paquets/linux.sh
+          ./packaging/linux.sh
           sudo apt-get update -q
           sudo apt-get install -y -q desktop-file-utils ./dist/*.deb
           desktop-file-validate /usr/share/applications/contrechamp.desktop
-          contrechamp verifie
+          contrechamp check
           $(sed -n 's/^Exec=//p' /usr/share/applications/contrechamp.desktop) > /dev/null 2>&1 &
       - name: Fabriquer et installer (Mac)
         if: runner.os == 'macOS'
         run: |
-          ./paquets/mac.sh
+          ./packaging/mac.sh
           ditto -x -k dist/*.zip /Applications
           codesign --verify --deep --strict /Applications/Contrechamp.app
-          /Applications/Contrechamp.app/Contents/MacOS/Contrechamp verifie
-          open --env COMMENTAIRES_SANS_FENETRE=1 /Applications/Contrechamp.app
+          /Applications/Contrechamp.app/Contents/MacOS/Contrechamp check
+          open --env CONTRECHAMP_NO_BROWSER=1 /Applications/Contrechamp.app
 
       - name: L'outil répond
         shell: bash
         run: curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films
       - name: Un second double-clic s'arrête tout seul (Mac)
         if: runner.os == 'macOS'
-        run: open --wait-apps --env COMMENTAIRES_SANS_FENETRE=1 /Applications/Contrechamp.app
+        run: open --wait-apps --env CONTRECHAMP_NO_BROWSER=1 /Applications/Contrechamp.app
       - name: Suivre le parcours dans de vrais navigateurs
         shell: bash
         run: |
           playwright install --with-deps ${{ runner.os == 'macOS' && 'webkit' || 'firefox' }}
-          python essais/parcours.py ${{ matrix.navigateurs }}
+          python tests/browsers.py ${{ matrix.navigateurs }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
