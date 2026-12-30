@@ -1,0 +1,83 @@
+"""Suit le parcours d'une personne dans de vrais navigateurs, sur un Contrechamp déjà ouvert : importer, lire, dessiner, commenter, copier, jeter.
+    python tests/browsers.py chrome firefox     (demande Playwright)"""
+import pathlib, sys, tempfile
+from playwright.sync_api import expect, sync_playwright
+
+ICI = pathlib.Path(__file__).parent
+
+
+def parcours(page, nom, chromium):
+    page.goto("http://localhost:8791/")
+    with tempfile.TemporaryDirectory() as t:
+        film = pathlib.Path(t, nom + ".mp4")
+        film.write_bytes((ICI / "voilier.mp4").read_bytes())
+        page.set_input_files("#fichier", film)
+        expect(page.locator("#nom")).to_have_text(nom, timeout=30000)
+    page.wait_for_function("v.readyState >= 2 && v.duration > 4 && v.videoWidth === 640", timeout=30000)
+    page.get_by_role("button", name="Films").click()  # repartir pendant que la bande d'images se dessine encore
+    expect(page.locator("#films .film", has_text=nom).locator(".vue svg")).to_have_count(0)
+    page.locator("#films .film", has_text=nom).click()
+    expect(page.locator("#son")).to_be_visible(timeout=30000)  # les ondes du son
+    page.wait_for_function("v.readyState >= 2")
+
+    page.keyboard.press("Space")
+    page.wait_for_function("v.currentTime > .5", timeout=30000)
+    page.keyboard.press("Space")
+    page.wait_for_function("v.paused")
+
+    b = page.locator("#dessin").bounding_box()
+    page.mouse.move(b["x"] + b["width"] * .3, b["y"] + b["height"] * .3)
+    page.mouse.down()
+    page.mouse.move(b["x"] + b["width"] * .6, b["y"] + b["height"] * .5, steps=8)
+    page.mouse.up()
+    page.fill("#texte", "La voile ne bouge pas")
+    page.click("#ajouter")
+    expect(page.locator("#liste li")).to_have_count(1)
+
+    page.reload()
+    expect(page.locator("#liste li p")).to_have_text("La voile ne bouge pas")
+    dossier = pathlib.Path(page.evaluate("data.dossier"))
+    assert (dossier / "images" / "1.jpg").stat().st_size > 5000, "l'image annotée est vide"
+    assert page.evaluate("data.commentaires[0].traits.length") == 1
+    page.wait_for_function("v.readyState >= 2")
+    page.screenshot(path=f"{nom}.png")
+
+    page.click("#copier")
+    expect(page.locator("#copier")).to_have_text("Copié")
+    if chromium:
+        colle = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
+        assert "La voile ne bouge pas" in colle and colle.endswith(str(dossier / "images")), colle
+
+    page.locator("#liste li").click()
+    page.locator(".actes button").first.click()
+    expect(page.locator("#liste li.fait")).to_have_count(1)
+
+    page.get_by_role("button", name="Films").click()
+    carte = page.locator("#films .film", has_text=nom)
+    expect(carte.locator("time")).not_to_be_empty(timeout=30000)
+    expect(carte.locator(".vue svg")).to_be_visible()  # tout est coché : le film porte l'icône
+    page.screenshot(path=f"{nom}, traité.png")
+    page.on("dialog", lambda d: d.accept())
+    carte.hover()
+    carte.locator("> button").last.click()
+    expect(carte).to_have_count(0, timeout=30000)
+    assert not dossier.exists(), "le film n'est pas parti à la Corbeille"
+
+
+with sync_playwright() as p:
+    for n in sys.argv[1:]:
+        chromium = n in ("chrome", "msedge", "chromium")
+        nav = p.chromium.launch(channel=n) if chromium else getattr(p, n).launch()
+        contexte = nav.new_context(viewport={"width": 1280, "height": 760}, permissions=["clipboard-read", "clipboard-write"] if chromium else [])
+        page = contexte.new_page()
+        erreurs = []
+        page.on("pageerror", lambda e: erreurs.append(str(e)))
+        try:
+            parcours(page, f"L'été à deux, {n}", chromium)
+        except BaseException:
+            page.screenshot(path=f"echec {n}.png")
+            print(n, "message affiché :", page.locator("#message").inner_text(), erreurs)
+            raise
+        assert not erreurs, erreurs
+        nav.close()
+        print(n, ": tout va bien")

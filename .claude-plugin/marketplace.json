@@ -1,0 +1,6 @@
+{
+  "name": "contrechamp",
+  "description": "Le skill de Contrechamp, pour traiter les retours laissés sur un film.",
+  "owner": { "name": "Kyosuke01" },
+  "plugins": [{ "name": "contrechamp", "source": "./", "description": "Lire les retours laissés sur un film dans Contrechamp, y répondre, poser une nouvelle version." }]
+}

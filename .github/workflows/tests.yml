@@ -1,0 +1,118 @@
+name: Essais
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: 1
+  CONTRECHAMP_NO_BROWSER: 1
+
+jobs:
+  programme:
+    name: Programme, ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+        python: ["3.9", "3.x"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B contrechamp.py check
+
+  paquet:
+    name: Paquet ${{ matrix.nom }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: windows, os: windows-latest, navigateurs: msedge firefox }
+          - { nom: linux, os: ubuntu-latest, navigateurs: chrome firefox }
+          - { nom: mac-apple, os: macos-15, navigateurs: chrome webkit }
+          - { nom: mac-intel, os: macos-15-intel, navigateurs: chrome webkit }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pyinstaller==6.22.3 pillow==13.0.0 playwright==1.66.1
+
+      - name: Fabriquer et installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./packaging/windows.ps1
+          $installe = Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru
+          if ($installe.ExitCode) { exit 1 }
+          $exe = "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe"
+          if ((Start-Process $exe check -Wait -PassThru).ExitCode) { exit 1 }
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
+          curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films
+          Start-Process $exe 'add "tests/voilier.mp4"' -Wait
+          if (-not (Test-Path "$HOME\Contrechamp\films\voilier\film.mp4")) { throw 'film pas ajouté' }
+          # Installer une nouvelle version par-dessus un Contrechamp ouvert
+          if ((Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru).ExitCode) { throw 'mise à jour refusée' }
+          if ((Start-Process $exe check -Wait -PassThru).ExitCode) { exit 1 }
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
+      - name: Fabriquer et installer (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ./packaging/linux.sh
+          sudo apt-get update -q
+          sudo apt-get install -y -q desktop-file-utils ./dist/*.deb
+          desktop-file-validate /usr/share/applications/contrechamp.desktop
+          contrechamp check
+          $(sed -n 's/^Exec=//p' /usr/share/applications/contrechamp.desktop) > /dev/null 2>&1 &
+      - name: Fabriquer et installer (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          ./packaging/mac.sh
+          ditto -x -k dist/*.zip /Applications
+          codesign --verify --deep --strict /Applications/Contrechamp.app
+          /Applications/Contrechamp.app/Contents/MacOS/Contrechamp check
+          open --env CONTRECHAMP_NO_BROWSER=1 /Applications/Contrechamp.app
+
+      - name: L'outil répond
+        shell: bash
+        run: curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films
+      - name: Un second double-clic s'arrête tout seul (Mac)
+        if: runner.os == 'macOS'
+        run: open --wait-apps --env CONTRECHAMP_NO_BROWSER=1 /Applications/Contrechamp.app
+      - name: Suivre le parcours dans de vrais navigateurs
+        shell: bash
+        run: |
+          playwright install --with-deps ${{ runner.os == 'macOS' && 'webkit' || 'firefox' }}
+          python tests/browsers.py ${{ matrix.navigateurs }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: captures-${{ matrix.nom }}
+          path: "*.png"
+
+      - name: Désinstaller garde les films (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\Contrechamp\unins000.exe" '/VERYSILENT' -Wait
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe") { throw 'encore installé' }
+          if (-not (Test-Path "$HOME\Contrechamp\films")) { throw 'films perdus' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paquet-${{ matrix.nom }}
+          path: |
+            dist/*-windows.exe
+            dist/*.deb
+            dist/*.zip
+          if-no-files-found: error

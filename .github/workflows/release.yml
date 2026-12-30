@@ -1,0 +1,34 @@
+name: Version
+
+# Un numéro de version posé sur main (v1.2.3) fabrique les paquets, les essaie, puis prépare la page de téléchargement en brouillon.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  essais:
+    uses: ./.github/workflows/tests.yml
+  brouillon:
+    needs: essais
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: test "v$(python3 -B contrechamp.py version)" = "$VERSION"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: paquet-*
+          merge-multiple: true
+          path: paquets-prets
+      - run: |
+          (cd skills && zip -r ../paquets-prets/Contrechamp-skill.zip contrechamp)
+          cd paquets-prets
+          sha256sum Contrechamp-* > SHA256SUMS.txt
+          gh release create "$VERSION" --draft --verify-tag --title "Contrechamp ${VERSION#v}" --generate-notes ./*

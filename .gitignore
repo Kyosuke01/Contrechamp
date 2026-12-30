@@ -1,8 +1,12 @@
 # Les films et leurs commentaires restent sur l'ordinateur
 films/
 
-# Fabriqué par application.sh
+# Fabriqué par make-app.sh
 Contrechamp.app/
 
 .DS_Store
 __pycache__/
+build/
+dist/
+*.spec
+icone.ico

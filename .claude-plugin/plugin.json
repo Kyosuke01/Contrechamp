@@ -1,0 +1,7 @@
+{
+  "name": "contrechamp",
+  "description": "Apprend à une IA à lire les retours laissés sur un film dans Contrechamp, à y répondre et à poser une nouvelle version.",
+  "author": { "name": "Kyosuke01" },
+  "homepage": "https://github.com/Kyosuke01/Contrechamp",
+  "license": "GPL-3.0-only"
+}
