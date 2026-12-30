@@ -48,8 +48,29 @@ def parcours(page, nom, chromium):
         colle = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
         assert "La voile ne bouge pas" in colle and colle.endswith(str(dossier / "images")), colle
 
-    page.locator("#liste li").click()
-    page.locator(".actes button").first.click()
+    page.fill("#texte", "")
+    page.focus("#texte")
+    page.keyboard.press("ControlOrMeta+v")  # ce que la personne collera vraiment
+    assert "La voile ne bouge pas" in page.input_value("#texte"), page.input_value("#texte")
+    page.fill("#texte", "")
+
+    # Quand le navigateur refuse la copie, l'autre méthode prend le relais
+    page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject() }")
+    page.wait_for_timeout(1600)
+    page.click("#copier")
+    expect(page.locator("#copier")).to_have_text("Copié")
+
+    # Un double-clic sur un commentaire n'atteint pas la poubelle qui apparaît dessous
+    li = page.locator("#liste li")
+    li.click()
+    p, b = page.locator(".actes button").last.bounding_box(), li.bounding_box()
+    page.evaluate("choisi = null; dessine()")
+    page.evaluate("document.querySelector('#liste li').style.paddingBottom = '44px'")  # le commentaire occupe la place de la poubelle
+    page.mouse.dblclick(p["x"] + p["width"] / 2, p["y"] + p["height"] / 2)
+    expect(page.locator("#liste li.choisi")).to_have_count(1)
+    expect(page.locator("#message")).to_be_hidden()
+
+    page.locator(".actes button").first.click(delay=50)
     expect(page.locator("#liste li.fait")).to_have_count(1)
 
     page.get_by_role("button", name="Films").click()

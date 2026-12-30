@@ -16,9 +16,12 @@ CloseApplications=force
 SourceDir=..
 OutputDir=dist
 OutputBaseFilename=Contrechamp-{#Version}-windows
-SetupIconFile=icone.ico
+SetupIconFile=build\icone.ico
+WizardImageFile=build\bande.png
+WizardSmallImageFile=build\logo.png
+WizardSmallImageBackColor=none
 UninstallDisplayIcon={app}\Contrechamp.exe
-WizardStyle=modern
+WizardStyle=modern dynamic
 SolidCompression=yes
 
 [Languages]

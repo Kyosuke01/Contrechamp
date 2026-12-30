@@ -30,7 +30,7 @@ Télécharge le fichier de ton système sur la page de la [dernière version](ht
 L'outil s'ouvre dans ton navigateur.
 
 **Au premier lancement, ton système te prévient** que l'éditeur n'est pas connu, car les paquets ne sont pas signés par Microsoft ou Apple.
-Sur Windows, clique sur « Informations complémentaires », puis « Exécuter quand même ».
+Sur Windows, le message dit « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis « Exécuter quand même ».
 Sur Mac, va dans Réglages Système, « Confidentialité et sécurité », puis « Ouvrir quand même ».
 
 Autre Linux, ou envie de partir du code ? Il suffit de Python 3.9 :

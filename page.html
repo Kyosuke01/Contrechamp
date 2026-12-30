@@ -190,7 +190,10 @@ let film = null, data = { commentaires: [], plans: [] }, brut = '', traits = [],
 const nombre = t => t.toFixed(2).replace('.', ','), secondes = t => nombre(t) + ' s'
 const cree = (balise, classe, texte) => { const e = document.createElement(balise); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e }
 const icone = nom => { const t = document.createElement('template'); t.innerHTML = `<svg class="i"><use href="#${nom}"/></svg>`; return t.content.firstChild }
-const bouton = (nom, titre, action) => { const b = cree('button'); b.type = 'button'; b.title = b.ariaLabel = titre; b.append(icone(nom)); b.onclick = e => { e.stopPropagation(); action(b) }; return b }
+const bouton = (nom, titre, action) => { const b = cree('button'); b.type = 'button'; b.title = b.ariaLabel = titre; b.append(icone(nom))
+  // Le second clic d'un double-clic peut tomber sur un bouton qui vient d'apparaître : il ne compte pas.
+  b.onclick = e => { e.stopPropagation(); if (e.detail < 2) action(b) }; return b
+}
 const chemin = (suite = '', f = film) => '/films/' + encodeURIComponent(f) + suite
 const planA = t => data.plans.findLast(p => p.debut <= t + .001)
 const finDe = p => data.plans.find(q => q.debut > p.debut)?.debut ?? v.duration
@@ -441,7 +444,12 @@ const copie = essaie(async (liste, b, nom) => {
   const texte = [`Commentaires sur le film « ${film} »`,
     ...liste.map(c => `À ${secondes(c.seconde)}${c.plan ? `, plan « ${c.plan} »` : ''}${c.traits?.length ? ', avec un dessin sur l\'image' : ''}\n${c.texte}`),
     `Images de ces moments, sur mon ordinateur : ${data.dossier}${data.dossier.includes('\\') ? '\\' : '/'}images`].join('\n\n')
-  try { await navigator.clipboard.writeText(texte) } catch { throw Error('Le navigateur a refusé la copie. Clique dans la page, puis réessaie') }
+  try { await navigator.clipboard.writeText(texte) } catch {  // certains navigateurs intégrés refusent : l'ancienne méthode y passe souvent
+    const t = cree('textarea'); t.value = texte; t.style.cssText = 'position:fixed;opacity:0'
+    document.body.append(t); t.select()
+    const fait = document.execCommand('copy'); t.remove()
+    if (!fait) throw Error(`Ce navigateur bloque la copie. Ouvre ${location.origin} dans Chrome, Edge, Firefox ou Safari`)
+  }
   b.replaceChildren(icone('coche'), nom ? 'Copié' : ''); setTimeout(() => b.replaceChildren(icone('copie'), nom), 1500)
 })
 $('copier').append(icone('copie'), 'Copier')
