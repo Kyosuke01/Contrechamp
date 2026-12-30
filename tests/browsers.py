@@ -14,7 +14,10 @@ def parcours(page, nom, chromium):
         page.set_input_files("#fichier", film)
         expect(page.locator("#nom")).to_have_text(nom, timeout=30000)
     page.wait_for_function("v.readyState >= 2 && v.duration > 4 && v.videoWidth === 640", timeout=30000)
+    page.get_by_role("button", name="Films").click()  # repartir pendant que la bande d'images se dessine encore
+    page.locator("#films .film", has_text=nom).click()
     expect(page.locator("#son")).to_be_visible(timeout=30000)  # les ondes du son
+    page.wait_for_function("v.readyState >= 2")
 
     page.keyboard.press("Space")
     page.wait_for_function("v.currentTime > .5", timeout=30000)
@@ -60,7 +63,7 @@ def parcours(page, nom, chromium):
 
 with sync_playwright() as p:
     for n in sys.argv[1:]:
-        chromium = n in ("chrome", "msedge")
+        chromium = n in ("chrome", "msedge", "chromium")
         nav = p.chromium.launch(channel=n) if chromium else getattr(p, n).launch()
         contexte = nav.new_context(viewport={"width": 1280, "height": 760}, permissions=["clipboard-read", "clipboard-write"] if chromium else [])
         page = contexte.new_page()

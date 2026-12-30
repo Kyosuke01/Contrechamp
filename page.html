@@ -256,7 +256,7 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 
 // --- Le film
 const ouvre = essaie(async () => {
-  finalise(); v.pause()
+  finalise(); v.pause(); bande.tour = null
   film = decodeURIComponent(location.hash.slice(1)) || null
   $('accueil').hidden = !!film; $('atelier').hidden = !film
   traits = []; choisi = boucle = null; brut = brutFilms = ''; quitteModif()
@@ -316,7 +316,7 @@ function dessineSon() {
 let largeur = 0, attente
 new ResizeObserver(() => { const l = $('ligne').clientWidth; if (!l || !v.duration || l === largeur) return; largeur = l; clearTimeout(attente); attente = setTimeout(() => { bande(); dessineSon() }, 250) }).observe($('ligne'))
 
-function va(t) { v.pause(); traits = []; choisi = null; v.currentTime = Math.max(0, Math.min(t, v.duration - .01)); if (boucle) boucle = planA(v.currentTime) || { debut: 0 }; dessine() }
+function va(t) { if (!v.duration) return; v.pause(); traits = []; choisi = null; v.currentTime = Math.max(0, Math.min(t, v.duration - .01)); if (boucle) boucle = planA(v.currentTime) || { debut: 0 }; dessine() }
 function montre(c) { va(c.seconde); choisi = c.id; traits = c.traits || []; dessine(); $('liste').querySelector('.choisi')?.scrollIntoView({ block: 'nearest' }) }
 const joue = () => v.paused ? v.play() : v.pause()
 v.onplay = () => { traits = []; choisi = null; dessine() }
