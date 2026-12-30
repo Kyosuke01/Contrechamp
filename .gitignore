@@ -1,0 +1,8 @@
+# Les films et leurs commentaires restent sur l'ordinateur
+films/
+
+# Fabriqué par application.sh
+Contrechamp.app/
+
+.DS_Store
+__pycache__/
