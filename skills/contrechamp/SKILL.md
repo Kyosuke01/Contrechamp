@@ -52,16 +52,16 @@ Si la personne te colle ses retours, traite ceux-là, sans aller chercher d'autr
 
 1. Lis tous les commentaires avant de commencer : plusieurs ont souvent la même cause.
 2. Ouvre l'image de chacun. Le dessin montre de quoi on parle, et en dit souvent plus que le texte.
-3. Regarde aussi le film juste avant et juste après ce moment. Un mouvement, un rythme ou un son ne se jugent pas sur une image.
+3. Regarde aussi le film juste avant et juste après ce moment. Un mouvement, un rythme ou un son ne se jugent pas sur une image. Avec `ffmpeg`, tu peux sortir les images autour d'une seconde : `ffmpeg -ss 5 -i film.mp4 -t 1 image-%02d.png`. Si tu ne peux pas voir le film, dis-le.
 4. Corrige, refais le film, puis compare la même seconde dans la nouvelle version. Si la durée a changé, retrouve le moment par son plan.
 5. Si un commentaire est ambigu, pose ta question dans `reponse` et laisse `fait` à `false`.
 
 ## Répondre
 
-Modifie seulement `reponse` et `fait` dans `commentaires.json`. La page ouverte affiche la réponse en quelques secondes.
+Réponds dans le dossier où le commentaire a été laissé, même si la correction est dans une nouvelle version. Modifie seulement `reponse` et `fait` dans `commentaires.json`. La page ouverte affiche la réponse en quelques secondes.
 
 - `reponse` : une phrase simple qui dit ce qui a changé et où le voir. Par exemple : « La voile se gonfle maintenant dès 4,8 s, dans la version 2. »
-- `fait` : `true` seulement quand tu as vérifié la correction dans le nouveau film. Quand tout est coché, le film porte une icône « traité » dans la liste.
+- `fait` : `true` seulement quand la correction est vérifiée dans le nouveau film, par toi ou par la personne. Quand tout est coché, le film porte une icône « traité » dans la liste.
 - Relis le fichier juste avant d'écrire, car la personne a pu ajouter un commentaire entre-temps. Garde un JSON valide, en UTF-8.
 - Ne touche jamais à `id`, `seconde`, `texte`, `zone`, `traits` ni aux images, et n'efface aucun commentaire.
 
@@ -71,7 +71,7 @@ Si la personne modifie ensuite son commentaire, `fait` repasse à `false` : il e
 
 | Installation | Commande |
 | --- | --- |
-| Code | `python3 contrechamp.py add film.mp4 shots.txt` |
+| Code, depuis son dossier | `python3 contrechamp.py add film.mp4 shots.txt` |
 | Paquet Linux | `contrechamp add film.mp4 shots.txt` |
 | Paquet Mac | `/Applications/Contrechamp.app/Contents/MacOS/Contrechamp add film.mp4 shots.txt` |
 | Paquet Windows, dans PowerShell | `Start-Process "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe" 'add "film.mp4" "shots.txt"' -Wait` |
@@ -79,8 +79,8 @@ Si la personne modifie ensuite son commentaire, `fait` repasse à `false` : il e
 La commande copie le film et affiche son nouveau dossier (sauf sous Windows, où elle n'affiche rien).
 
 - Le nom du fichier devient le nom du film : choisis-le clair, avec la version, comme `Ouverture, version 2.mp4`. Un numéro range le film par chapitre : `2.1 Le port.mp4` va au chapitre 2.
-- Pose chaque nouvelle version sous un nouveau nom. L'ancienne garde ses commentaires.
-- `shots.txt` est facultatif, mais utile : il nomme les plans sur la timeline et dans les commentaires. Une ligne par plan, avec la seconde où il commence et son nom :
+- Pose chaque nouvelle version sous un nouveau nom. L'ancienne garde ses commentaires, la nouvelle commence sans aucun : rappelle à la personne les questions restées ouvertes.
+- Le fichier des plans est facultatif, mais utile. Il peut porter n'importe quel nom, et il nomme les plans sur la timeline et dans les commentaires. Une ligne par plan, avec la seconde où il commence et son nom :
 
 ```
 0 1. Le départ
