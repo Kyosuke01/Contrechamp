@@ -28,6 +28,7 @@ jobs:
           merge-multiple: true
           path: paquets-prets
       - run: |
+          (cd skills && zip -r ../paquets-prets/Contrechamp-skill.zip contrechamp)
           cd paquets-prets
           sha256sum Contrechamp-* > SHA256SUMS.txt
           gh release create "$VERSION" --draft --verify-tag --title "Contrechamp ${VERSION#v}" --generate-notes ./*

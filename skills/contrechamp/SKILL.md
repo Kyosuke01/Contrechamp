@@ -1,0 +1,96 @@
+---
+name: contrechamp
+description: Lire et traiter les commentaires laissés sur un film dans Contrechamp, y répondre, ou poser une nouvelle version à relire. À utiliser dès qu'on parle de retours sur une vidéo ou une cinématique.
+---
+
+# Contrechamp
+
+Contrechamp est une page locale où une personne commente un film sur une timeline et dessine sur l'image. Tu lis ses commentaires, tu corriges le film, tu réponds, puis tu poses la nouvelle version.
+
+## Trouver les films
+
+- Contrechamp installé depuis un paquet : `~/Contrechamp/films/`.
+- Contrechamp lancé depuis son code : `films/`, à côté de `contrechamp.py`.
+
+Si tu ne trouves ni l'un ni l'autre, demande où il est. Ce dossier vit sur l'ordinateur de la personne : depuis un autre ordinateur, demande-lui de copier ses retours avec le bouton **Copier** et de te les coller.
+
+Chaque film a son dossier :
+
+```
+films/Mon film/
+  film.mp4            le film (ou .mov, .m4v, .webm)
+  commentaires.json   les commentaires
+  images/1.jpg        l'image du commentaire 1, avec le dessin en rouge
+  shots.txt           les plans, facultatif
+```
+
+## Lire les commentaires
+
+`commentaires.json` contient `film`, son nom, et `commentaires`, la liste, dans l'ordre du film :
+
+```json
+{
+  "id": 1,
+  "seconde": 5.4,
+  "plan": "2. Vers le phare",
+  "zone": { "x": 57.8, "y": 32.1, "largeur": 22.7, "hauteur": 44.0 },
+  "traits": [[57.8, 32.1, 80.5, 76.1]],
+  "texte": "La voile ne bouge pas alors que le vent souffle.",
+  "image": "images/1.jpg",
+  "fait": false,
+  "reponse": ""
+}
+```
+
+- `seconde` : le moment exact. `plan` : le plan en cours, vide si le film n'a pas de plans.
+- `zone` : le cadre autour du dessin, en % de l'image depuis le coin haut gauche, ou `null` sans dessin. `traits` : chaque trait, en `x, y, x, y…`, dans la même unité.
+- Il reste à traiter ceux dont `fait` vaut `false`.
+
+Si la personne te colle ses retours, traite ceux-là, sans aller chercher d'autres films. Le texte collé se termine par le dossier des images.
+
+## Traiter les commentaires
+
+1. Lis tous les commentaires avant de commencer : plusieurs ont souvent la même cause.
+2. Ouvre l'image de chacun. Le dessin montre de quoi on parle, et en dit souvent plus que le texte.
+3. Regarde aussi le film juste avant et juste après ce moment. Un mouvement, un rythme ou un son ne se jugent pas sur une image.
+4. Corrige, refais le film, puis compare la même seconde dans la nouvelle version. Si la durée a changé, retrouve le moment par son plan.
+5. Si un commentaire est ambigu, pose ta question dans `reponse` et laisse `fait` à `false`.
+
+## Répondre
+
+Modifie seulement `reponse` et `fait` dans `commentaires.json`. La page ouverte affiche la réponse en quelques secondes.
+
+- `reponse` : une phrase simple qui dit ce qui a changé et où le voir. Par exemple : « La voile se gonfle maintenant dès 4,8 s, dans la version 2. »
+- `fait` : `true` seulement quand tu as vérifié la correction dans le nouveau film. Quand tout est coché, le film porte une icône « traité » dans la liste.
+- Relis le fichier juste avant d'écrire, car la personne a pu ajouter un commentaire entre-temps. Garde un JSON valide, en UTF-8.
+- Ne touche jamais à `id`, `seconde`, `texte`, `zone`, `traits` ni aux images, et n'efface aucun commentaire.
+
+Si la personne modifie ensuite son commentaire, `fait` repasse à `false` : il est de nouveau à traiter.
+
+## Poser un film
+
+| Installation | Commande |
+| --- | --- |
+| Code | `python3 contrechamp.py add film.mp4 shots.txt` |
+| Paquet Linux | `contrechamp add film.mp4 shots.txt` |
+| Paquet Mac | `/Applications/Contrechamp.app/Contents/MacOS/Contrechamp add film.mp4 shots.txt` |
+| Paquet Windows, dans PowerShell | `Start-Process "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe" 'add "film.mp4" "shots.txt"' -Wait` |
+
+La commande copie le film et affiche son nouveau dossier (sauf sous Windows, où elle n'affiche rien).
+
+- Le nom du fichier devient le nom du film : choisis-le clair, avec la version, comme `Ouverture, version 2.mp4`. Un numéro range le film par chapitre : `2.1 Le port.mp4` va au chapitre 2.
+- Pose chaque nouvelle version sous un nouveau nom. L'ancienne garde ses commentaires.
+- `shots.txt` est facultatif, mais utile : il nomme les plans sur la timeline et dans les commentaires. Une ligne par plan, avec la seconde où il commence et son nom :
+
+```
+0 1. Le départ
+4.5 2. Vers le phare
+```
+
+Dis ensuite à la personne quel film t'attend dans Contrechamp, et ce qu'elle doit y regarder en premier.
+
+## À éviter
+
+- Cocher un commentaire sans avoir revu le film.
+- Remplacer `film.mp4` dans un dossier existant : les commentaires ne correspondraient plus aux images.
+- Supprimer un film ou un commentaire. C'est à la personne de le faire, depuis la page.

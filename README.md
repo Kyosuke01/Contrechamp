@@ -51,38 +51,13 @@ Le bouton clavier, en bas à droite, montre tous les raccourcis.
 
 ## Avec un agent IA
 
-Colle-lui tes retours, ou laisse-le lire et écrire directement les fichiers. Chaque film a son dossier dans `Contrechamp/films`, dans ton dossier personnel (ou dans `films`, à côté du code) :
+Un [skill](skills/contrechamp/SKILL.md) apprend à ton IA à se servir de Contrechamp : trouver tes retours, regarder tes dessins, te répondre sous chaque commentaire et poser la nouvelle version.
 
-```
-films/Mon film/
-  film.mp4
-  commentaires.json
-  images/1.jpg        l'image du commentaire 1, avec ton dessin
-  shots.txt           facultatif
-```
+- **Claude Code** : tape `/plugin marketplace add Kyosuke01/Contrechamp`, puis `/plugin install contrechamp@contrechamp`.
+- **Claude** : ajoute `Contrechamp-skill.zip`, de la [dernière version](https://github.com/Kyosuke01/Contrechamp/releases/latest), dans tes skills.
+- **Une autre IA** : donne-lui le fichier [SKILL.md](skills/contrechamp/SKILL.md).
 
-Dans `commentaires.json`, chaque commentaire donne la seconde, le texte et l'image :
-
-```json
-{
-  "id": 1,
-  "seconde": 5.4,
-  "texte": "La voile ne bouge pas alors que le vent souffle.",
-  "image": "images/1.jpg",
-  "fait": false,
-  "reponse": ""
-}
-```
-
-L'agent corrige le film, puis remplit `reponse` et passe `fait` à `true`. Sa réponse apparaît dans la page en quelques secondes.
-
-Il peut aussi poser un film lui-même, avec la liste de ses plans :
-
-```sh
-python3 contrechamp.py add film.mp4 shots.txt
-```
-
-`shots.txt` contient une ligne par plan, avec la seconde où il commence et son nom : `4.5 Vers le phare`. Avec le paquet Linux, la commande est `contrechamp add film.mp4 shots.txt`.
+Ensuite, dis-lui simplement « regarde mes retours dans Contrechamp ». Tu peux aussi les copier et les coller dans la conversation.
 
 ## Licence
 
