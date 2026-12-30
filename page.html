@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Contrechamp</title>
+<link rel="icon" id="icone" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23171717%22/%3E%3Cg stroke-width=%221.6%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.5 7.5v11.4L17 13.2z%22 fill=%22%233ecbff%22 stroke=%22%233ecbff%22/%3E%3Cpath d=%22M24.5 13.1v11.4L15 18.8z%22 fill=%22%23fff%22 stroke=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* Gris sans teinte, pour ne pas fausser les couleurs du film. Le bleu montre où agir et où on en est : il se distingue du rouge du crayon. Le rouge est celui du crayon : il ne sert qu'aux remarques. */
+:root { --fond:#262626; --creux:#171717; --haut:#363636; --trait:#ffffff17; --texte:#ededed; --doux:#a8a8a8; --accent:#3ecbff; --crayon:#ff4133; color-scheme:dark }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; height:100vh; background:var(--fond); color:var(--texte); font:14px/20px -apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow:hidden }
+button, textarea { font:inherit; color:inherit }
+button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:32px; height:32px; padding:0 8px; border:0; border-radius:8px; background:none; color:var(--doux); cursor:pointer; transition:background-color .12s,color .12s }
+button:hover { background:var(--haut); color:var(--texte) }
+button[aria-pressed=true], button.fort { background:var(--accent); color:var(--creux) }
+button.fort { padding:0 12px; font-weight:500 }
+button.fort:hover { background:#85dfff; color:var(--creux) }
+svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+
+#accueil { height:100%; overflow:auto; padding:24px 32px 64px }
+#accueil > * { max-width:1200px; margin-inline:auto }
+#accueil header { display:flex; align-items:center; gap:12px; margin-bottom:32px }
+#accueil h1 { flex:1; margin:0; font-size:20px; line-height:32px; font-weight:600 }
+#logo { width:32px; height:32px }
+#depot { display:flex; flex-direction:column; width:100%; height:240px; border:1px dashed #ffffff4d; border-radius:16px; font-size:20px; line-height:28px; color:var(--texte) }
+#depot small { font-size:14px; line-height:20px; color:var(--doux) }
+#films { list-style:none; margin-block:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(256px,1fr)); gap:24px }
+#films .chapitre { height:28px; font-weight:500; color:var(--doux) }
+#films .film { position:relative; min-width:0 }
+#films .ouvre { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 8px; width:100%; height:auto; padding:0; border-radius:8px; background:none; color:var(--texte); text-align:left }
+#films .vue { grid-column:1/-1; position:relative; aspect-ratio:16/9; margin-bottom:8px; border-radius:8px; overflow:hidden; background:var(--creux) }
+#films video { display:block; width:100%; height:100%; object-fit:cover }
+#films .film:hover .vue, #films .ouvre:focus-visible .vue { box-shadow:0 0 0 2px var(--accent) }
+#films .ouvre:focus-visible { outline:0 }
+#films time { position:absolute; right:8px; bottom:8px; padding:0 6px; border-radius:4px; background:#000000b3; color:#fff; font-size:12px }
+#films time:empty { display:none }
+#films b { grid-column:1; padding-right:32px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#films .etat { grid-column:1; color:var(--doux) }
+#films .reste { color:var(--accent) }
+#films .film > button:last-child { position:absolute; right:0; bottom:4px; opacity:0 }
+#films .film:hover > button:last-child, #films .film > button:last-child:focus-visible { opacity:1 }
+body.survol::after { content:"Lâche la vidéo"; position:fixed; inset:0; z-index:9; display:grid; place-items:center; font-size:20px; background:#171717e6 }
+
+#atelier { height:100%; display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr) 320px }
+#ecran { background:var(--creux); display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden; container-type:size }
+#cadre { position:relative; touch-action:none; cursor:crosshair; aspect-ratio:var(--r,1.78); width:min(100cqw,100cqh*var(--r,1.78)) }
+#cadre video { display:block; width:100%; height:100% }
+#dessin { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none; stroke-linecap:round; stroke-linejoin:round }
+#depart { position:absolute; inset:0; margin:auto; width:72px; height:72px; border-radius:50%; background:#000000a6; color:#fff }
+#depart svg { width:32px; height:32px }
+
+#cote { display:flex; flex-direction:column; min-height:0; border-left:1px solid var(--trait) }
+#cote header { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:8px 8px 0 }
+#cote header + header { min-height:44px; padding:4px 8px 8px 16px }
+#nom { flex:1; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#copier { padding:0 12px; background:var(--haut); color:var(--texte) }
+#copier:hover { background:#454545 }
+#liste { flex:1; overflow:auto; margin:0; padding:0 8px; list-style:none }
+#liste li { display:grid; grid-template-columns:48px 1fr; padding:8px; border-radius:8px; cursor:pointer }
+#liste li:hover { background:#ffffff0a }
+#liste li.choisi { background:var(--haut) }
+#liste time { color:var(--accent) }
+#liste .fait time { color:var(--doux) }
+#liste p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere }
+#liste .fait p { color:var(--doux) }
+#liste .reponse { display:flex; gap:8px; margin-top:4px; color:var(--doux) }
+#liste .actes { grid-column:2; display:flex; margin:4px 0 0 -8px }
+#liste .actes button:hover { background:#ffffff1a }
+#form { margin:8px; padding:4px; background:var(--creux); border-radius:12px }
+#form:focus-within { box-shadow:0 0 0 1px var(--accent) }
+textarea { display:block; width:100%; min-height:36px; max-height:40vh; field-sizing:content; resize:none; background:none; border:0; outline:0; padding:8px }
+textarea:focus-visible { outline:0 }
+textarea::placeholder { color:var(--doux) }
+#form div { display:flex; justify-content:end }
+
+#bas { grid-column:1/3; border-top:1px solid var(--trait); padding:4px 12px 12px }
+#commandes { display:flex; align-items:center; gap:4px; white-space:nowrap }
+#lire { color:var(--texte) }
+#temps { margin:0 12px 0 4px }
+#temps span, #plan { color:var(--doux) }
+#plan { flex:1; overflow:hidden; text-overflow:ellipsis }
+#vitesse { min-width:48px }
+#ligne { position:relative; padding-top:20px; touch-action:none; cursor:ew-resize; user-select:none; border-radius:4px }
+#ligne canvas { display:block; width:100%; background:var(--creux) }
+#bande { height:56px }
+#son { height:32px; margin-top:1px }
+#plans { position:relative; height:24px; margin-top:1px; background:var(--creux); overflow:hidden; font-size:12px }
+#plans span { position:absolute; top:0; height:100%; padding:2px 6px; border-left:1px solid var(--fond); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--doux) }
+#plans .ici { background:var(--haut); color:var(--accent) }
+#points button { position:absolute; top:0; width:20px; min-width:0; height:20px; padding:0; margin-left:-10px; background:none }
+#points button::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--crayon) }
+#points .fait::before { background:#7d7d7d }
+#points .choisi { z-index:1 }
+#points .choisi::before { box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--texte) }
+#tete, #vise { position:absolute; top:20px; bottom:0; width:2px; margin-left:-1px; background:var(--accent); pointer-events:none }
+#tete { box-shadow:0 0 0 1px #0008 }
+#vise { width:1px; background:#fff; opacity:.5 }
+
+#message { position:fixed; left:50%; bottom:184px; transform:translateX(-50%); z-index:10; display:flex; align-items:center; gap:8px; max-width:80vw; padding:4px 4px 4px 16px; min-height:40px; background:var(--texte); color:var(--creux); border-radius:12px }
+#message button { color:inherit; font-weight:500 }
+#message button:hover { background:#0000001a }
+#message button[hidden] + i { width:8px }
+#touches { width:320px; padding:16px; border:0; border-radius:16px; background:var(--haut); color:var(--texte) }
+#touches:focus-visible { outline:0 }
+#touches::backdrop { background:#0006 }
+#touches dl { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:0; align-items:center }
+#touches dd { margin:0 }
+kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; background:var(--creux); font:inherit; font-size:12px; line-height:24px; text-align:center }
+@media (max-width:760px) {
+  body { overflow:auto }
+  #atelier { height:auto; grid-template:56vw auto auto / minmax(0,1fr) }
+  #bas { grid-column:1; grid-row:2 }
+  #cote { border:0 }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important } }
+</style>
+
+<!-- Icônes : Lucide, lucide.dev, voir LICENSE-lucide -->
+<svg hidden>
+  <symbol id="lecture" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect fill="currentColor" x="14" y="3" width="5" height="18" rx="1"/><rect fill="currentColor" x="5" y="3" width="5" height="18" rx="1"/></symbol>
+  <symbol id="retour" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="import" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></symbol>
+  <symbol id="copie" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="coche" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="crayon" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="corbeille" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="boucle" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="haut-parleur" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+  <symbol id="muet" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/></symbol>
+  <symbol id="plein" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="clavier" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="suite" viewBox="0 0 24 24"><path d="m15 10 5 5-5 5"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></symbol>
+</svg>
+
+<main id="accueil">
+  <header><img id="logo" alt=""><h1>Contrechamp</h1><button id="nouveau" class="fort" title="Tu peux aussi glisser une vidéo n'importe où dans la page"><svg class="i"><use href="#import"/></svg>Importer une vidéo</button></header>
+  <button id="depot" hidden><svg class="i"><use href="#import"/></svg>Importer une vidéo<small>Clique ou glisse un fichier mp4, mov, m4v ou webm</small></button>
+  <ul id="films"></ul>
+</main>
+
+<input type="file" id="fichier" accept="video/mp4,video/quicktime,video/webm,.m4v" hidden>
+
+<main id="atelier" hidden>
+  <div id="ecran"><div id="cadre"><video id="v" playsinline preload="auto"></video><svg id="dessin" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><button id="depart" aria-label="Lire"><svg class="i"><use href="#lecture"/></svg></button></div></div>
+  <aside id="cote">
+    <header><button id="sortir"><svg class="i"><use href="#retour"/></svg>Films</button><button id="importer"><svg class="i"><use href="#import"/></svg>Importer</button></header>
+    <header><span id="nom"></span><button id="copier" title="Copier tous les commentaires à traiter"></button></header>
+    <ul id="liste"></ul>
+    <form id="form">
+      <textarea id="texte" rows="1"></textarea>
+      <div id="outils"><button type="button" id="gommer">Effacer le dessin</button><button type="button" id="annuler">Annuler</button><button id="ajouter" class="fort">Ajouter</button></div>
+    </form>
+  </aside>
+  <div id="bas">
+    <div id="commandes">
+      <button id="lire"></button><div id="temps"></div><div id="plan"></div>
+      <button id="boucler" aria-pressed="false"><svg class="i"><use href="#boucle"/></svg></button>
+      <button id="vitesse" aria-label="Vitesse" title="Vitesse (V)">1×</button>
+      <button id="couper"></button>
+      <button id="agrandir" aria-label="Plein écran" title="Plein écran (F)"><svg class="i"><use href="#plein"/></svg></button>
+      <button id="aide" aria-label="Raccourcis du clavier" title="Raccourcis du clavier"><svg class="i"><use href="#clavier"/></svg></button>
+    </div>
+    <div id="ligne" role="slider" tabindex="0" aria-label="Moment du film" aria-valuemin="0">
+      <div id="points"></div><canvas id="bande"></canvas><canvas id="son" hidden></canvas><div id="plans"></div><div id="vise" hidden></div><div id="tete"></div>
+    </div>
+  </div>
+</main>
+
+<div id="message" role="status" hidden><span></span><button></button><i></i></div>
+<dialog id="touches" closedby="any" aria-label="Raccourcis du clavier"><dl>
+  <dt><kbd>Espace</kbd></dt><dd>Lire ou mettre en pause</dd>
+  <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Image par image</dd>
+  <dt><kbd>⇧</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Seconde par seconde</dd>
+  <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Plan précédent ou suivant</dd>
+  <dt><kbd>C</kbd></dt><dd>Commenter ce moment</dd>
+  <dt><kbd>B</kbd></dt><dd>Répéter le plan</dd>
+  <dt><kbd>V</kbd></dt><dd>Changer de vitesse</dd>
+  <dt><kbd>M</kbd></dt><dd>Couper le son</dd>
+  <dt><kbd>F</kbd></dt><dd>Plein écran</dd>
+</dl></dialog>
+
+<script>
+const $ = id => document.getElementById(id), v = $('v')
+let film = null, data = { commentaires: [], plans: [] }, brut = '', traits = [], choisi = null, modifie = null, perdu = null, boucle = null
+
+const nombre = t => t.toFixed(2).replace('.', ','), secondes = t => nombre(t) + ' s'
+const cree = (balise, classe, texte) => { const e = document.createElement(balise); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e }
+const icone = nom => { const t = document.createElement('template'); t.innerHTML = `<svg class="i"><use href="#${nom}"/></svg>`; return t.content.firstChild }
+const bouton = (nom, titre, action) => { const b = cree('button'); b.type = 'button'; b.title = b.ariaLabel = titre; b.append(icone(nom)); b.onclick = e => { e.stopPropagation(); action(b) }; return b }
+const chemin = (suite = '', f = film) => '/films/' + encodeURIComponent(f) + suite
+const planA = t => data.plans.findLast(p => p.debut <= t + .001)
+const finDe = p => data.plans.find(q => q.debut > p.debut)?.debut ?? v.duration
+const visibles = () => data.commentaires.filter(c => c !== perdu?.c)
+// Un bouton cliqué à la souris ne garde pas le clavier : Espace continue de lancer le film.
+addEventListener('click', e => { if (e.detail) e.target.closest('button')?.blur() })
+
+let minuterie
+function dis(texte, action, faire) {
+  const [s, b] = $('message').children
+  s.textContent = texte; b.hidden = !action; b.textContent = action || ''
+  b.onclick = () => { dis(''); faire() }
+  $('message').hidden = !texte; clearTimeout(minuterie)
+  if (texte) minuterie = setTimeout(dis, 6000, '')
+}
+async function demande(url, options) {
+  let r
+  try { r = await fetch(url, options) } catch { throw Error("L'outil s'est mis en repos. Rouvre l'application, ton texte est toujours là") }
+  const d = await r.json()
+  if (!r.ok) throw Error(d.erreur)
+  return d
+}
+const essaie = f => async (...a) => { try { return await f(...a) } catch (e) { dis(e.message) } }
+const envoie = (url, corps) => demande(url, { method: 'POST', body: JSON.stringify(corps) })
+
+// --- Les films
+let brutFilms = ''
+// Une vignette ne se charge que lorsqu'elle arrive à l'écran.
+const vues = new IntersectionObserver(l => l.forEach(({ isIntersecting, target }) => { if (isIntersecting) { vues.unobserve(target); target.src = target.dataset.film } }), { rootMargin: '200px' })
+async function accueil() {
+  const l = await demande('/films'), b = JSON.stringify(l)
+  if (b === brutFilms) return
+  brutFilms = b
+  // « 2.1 Le port » va au chapitre 2. Les films sans numéro restent en haut, le plus récent d'abord.
+  const numero = f => f.nom.match(/(?:^|[\s_-])(\d+)\.(\d+)(?=$|[\s_,-])/)?.slice(1).map(Number) || [-1, 0]
+  l.sort((a, b) => { const x = numero(a), y = numero(b); return x[0] - y[0] || x[1] - y[1] })
+  vues.disconnect(); $('depot').hidden = !!l.length; $('nouveau').hidden = !l.length
+  $('films').replaceChildren(...l.map((f, i) => {
+    const li = cree('li', 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), image = cree('video'), duree = cree('time'), reste = f.total - f.faits, [c] = numero(f)
+    image.dataset.film = chemin('/film#t=5', f.nom); image.preload = 'metadata'; image.muted = true; vues.observe(image)
+    image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
+    vue.append(image, duree); o.title = f.nom
+    o.append(vue, cree('b', '', f.nom), cree('span', reste ? 'etat reste' : 'etat', reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
+    o.onclick = () => location.hash = encodeURIComponent(f.nom)
+    li.append(cree('div', 'chapitre', c < 0 || i && numero(l[i - 1])[0] === c ? '' : c ? `Chapitre ${c}` : 'Ouverture'), o, bouton('corbeille', 'Mettre à la Corbeille', essaie(async () => {
+      if (!confirm(`Mettre « ${f.nom} » et ses commentaires à la Corbeille ?`)) return
+      await demande(chemin('', f.nom), { method: 'DELETE' }); await accueil()
+    })))
+    return li
+  }))
+}
+const depose = essaie(async f => {
+  if (!f) return
+  dis('Import en cours'); clearTimeout(minuterie)
+  const { nom } = await demande('/depose/' + encodeURIComponent(f.name), { method: 'POST', body: f })
+  dis(''); location.hash = encodeURIComponent(nom)
+})
+$('logo').src = $('icone').href
+$('depot').onclick = $('nouveau').onclick = $('importer').onclick = () => $('fichier').click()
+$('fichier').onchange = e => { depose(e.target.files[0]); e.target.value = '' }
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('survol') })
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('survol') })
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('survol'); depose(e.dataTransfer.files[0]) })
+
+// --- Le film
+const ouvre = essaie(async () => {
+  finalise(); v.pause()
+  film = decodeURIComponent(location.hash.slice(1)) || null
+  $('accueil').hidden = !!film; $('atelier').hidden = !film
+  traits = []; choisi = boucle = null; brut = brutFilms = ''; quitteModif()
+  document.title = film ? film + ' · Contrechamp' : 'Contrechamp'
+  if (!film) { v.removeAttribute('src'); v.load(); return await accueil() }
+  $('nom').textContent = $('nom').title = film
+  await relis()
+  v.src = chemin('/film')
+})
+v.onerror = () => { if (film) dis('Ce navigateur ne sait pas lire ce film. Un mp4 classique passe partout') }
+v.onloadedmetadata = () => {
+  $('cadre').style.setProperty('--r', v.videoWidth / v.videoHeight); $('ligne').ariaValueMax = v.duration
+  v.currentTime = Math.min(localStorage['position ' + film] || 0, v.duration - .01)
+  dessine(); bande(); son()
+}
+async function relis() {
+  const d = await demande(chemin()), s = JSON.stringify(d)
+  if (s !== brut) { brut = s; data = d; dessine() }
+}
+// Les réponses écrites dans le fichier arrivent toutes seules, et l'outil sait que la page est encore ouverte.
+setInterval(() => (film ? relis() : accueil()).catch(() => {}), 5000)
+
+async function bande() {
+  const c = $('bande'), g = c.getContext('2d'), moi = bande.tour = {}
+  c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio
+  const w = c.height * v.videoWidth / v.videoHeight, m = document.createElement('video')
+  m.muted = true; m.preload = 'auto'; m.src = v.currentSrc
+  for (let i = 0; i * w < c.width && bande.tour === moi; i++) {
+    m.currentTime = Math.min((i + .5) * w / c.width, .99) * v.duration
+    await new Promise(r => m.onseeked = m.onerror = r)
+    if (bande.tour === moi) g.drawImage(m, i * w, 0, w, c.height)
+  }
+  m.removeAttribute('src'); m.load()
+}
+let ondes = null
+async function son() {
+  const moi = film
+  ondes = null; $('son').hidden = true
+  try {
+    const r = await fetch(chemin('/film'))
+    if (r.headers.get('Content-Length') > 6e8) return r.body.cancel()  // shortcut: pas d'ondes au-delà de 600 Mo, tout le film passe en mémoire
+    const o = (await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await r.arrayBuffer())).getChannelData(0)
+    if (film === moi) { ondes = o; dessineSon() }
+  } catch {}  // un film muet n'a pas d'ondes
+}
+function dessineSon() {
+  if (!ondes) return
+  const c = $('son'); c.hidden = false
+  const n = c.width = c.clientWidth, h = c.height = c.clientHeight * 2, g = c.getContext('2d'), parPixel = v.duration * 8000 / n
+  g.fillStyle = '#9a9a9a'
+  for (let x = 0; x < n; x++) {
+    let max = 0
+    for (let i = Math.floor(x * parPixel); i < (x + 1) * parPixel; i++) max = Math.max(max, Math.abs(ondes[i] || 0))
+    const y = Math.max(1, Math.min(1, max) * h); g.fillRect(x, (h - y) / 2, 1, y)
+  }
+}
+let largeur = 0, attente
+new ResizeObserver(() => { const l = $('ligne').clientWidth; if (!l || !v.duration || l === largeur) return; largeur = l; clearTimeout(attente); attente = setTimeout(() => { bande(); dessineSon() }, 250) }).observe($('ligne'))
+
+function va(t) { v.pause(); traits = []; choisi = null; v.currentTime = Math.max(0, Math.min(t, v.duration - .01)); if (boucle) boucle = planA(v.currentTime) || { debut: 0 }; dessine() }
+function montre(c) { va(c.seconde); choisi = c.id; traits = c.traits || []; dessine(); $('liste').querySelector('.choisi')?.scrollIntoView({ block: 'nearest' }) }
+const joue = () => v.paused ? v.play() : v.pause()
+v.onplay = () => { traits = []; choisi = null; dessine() }
+v.onpause = () => { localStorage['position ' + film] = v.currentTime; moment() }
+v.onended = () => { if (boucle) { v.currentTime = boucle.debut; v.play() } }
+
+const actions = {
+  lire: joue, depart: joue,
+  boucler() { boucle = boucle ? null : planA(v.currentTime) || { debut: 0 }; $('boucler').ariaPressed = !!boucle },
+  vitesse() { const l = [1, .5, .25, 2]; v.playbackRate = l[(l.indexOf(v.playbackRate) + 1) % 4]; $('vitesse').textContent = String(v.playbackRate).replace('.', ',') + '×' },
+  couper() { v.muted = !v.muted; moment() },
+  agrandir() { document.fullscreenElement ? document.exitFullscreen() : $('ecran').requestFullscreen() },
+  aide() { $('touches').showModal() },
+  sortir() { location.hash = '' },
+  gommer() { traits = []; dessine(); $('texte').focus() },
+  annuler() { quitteModif(); traits = []; dessine() },
+}
+for (const a in actions) $(a).onclick = e => { e.stopPropagation(); actions[a]() }
+$('depart').onpointerdown = e => e.stopPropagation()
+function saute(sens) {
+  const l = [...data.plans.map(p => p.debut)], t = v.currentTime
+  va(sens > 0 ? l.find(d => d > t + .02) ?? t : l.findLast(d => d < t - .3) ?? 0)
+}
+addEventListener('keydown', e => {
+  if (!film || e.target.matches('textarea') || e.metaKey || e.ctrlKey || e.altKey || $('touches').open) return
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+  if (k === ' ' && e.target.matches('button')) return
+  const f = { ' ': joue, ArrowLeft: () => va(v.currentTime - (e.shiftKey ? 1 : data.image)), ArrowRight: () => va(v.currentTime + (e.shiftKey ? 1 : data.image)), ArrowUp: () => saute(-1), ArrowDown: () => saute(1),
+    c: async () => { if (document.fullscreenElement) await document.exitFullscreen(); $('texte').focus() }, b: actions.boucler, v: actions.vitesse, m: actions.couper, f: actions.agrandir, '?': actions.aide }[k]
+  if (f) { e.preventDefault(); f() }
+})
+
+const ligne = $('ligne')
+const part = e => { const r = ligne.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) }
+ligne.onpointerdown = e => { if (e.target.closest('button') || !v.duration) return; ligne.setPointerCapture(e.pointerId); va(part(e) * v.duration) }
+ligne.onpointermove = e => { $('vise').hidden = false; $('vise').style.left = part(e) * 100 + '%'; if (ligne.hasPointerCapture(e.pointerId)) va(part(e) * v.duration) }
+ligne.onpointerleave = () => $('vise').hidden = true
+
+// Glisser sur l'image dessine. Un simple clic lit ou arrête le film.
+const cadre = $('cadre')
+let debut = null, trace = null
+const point = e => { const r = cadre.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(x => Math.round(Math.max(0, Math.min(1, x)) * 1000) / 10) }
+cadre.onpointerdown = e => { if (e.button) return; cadre.setPointerCapture(e.pointerId); debut = point(e) }
+cadre.onpointermove = e => {
+  if (!debut) return
+  const p = point(e)
+  if (!trace) {
+    if (Math.hypot(p[0] - debut[0], p[1] - debut[1]) < 1) return
+    v.pause(); if (choisi && !modifie) { choisi = null; traits = [] }
+    traits = [...traits, trace = [...debut]]
+  }
+  trace.push(...p); dessineTraits()
+}
+cadre.onpointerup = () => { if (!debut) return; if (trace) { dessine(); $('texte').focus() } else joue(); debut = trace = null }
+cadre.onpointercancel = () => debut = trace = null
+function dessineTraits() {
+  $('dessin').innerHTML = traits.map(t => [['#0009', 8], ['#ff4133', 4]].map(([c, l]) => `<polyline points="${t.map(Number).join(' ')}" stroke="${c}" stroke-width="${l}" vector-effect="non-scaling-stroke"/>`).join('')).join('')
+}
+
+// --- Les commentaires
+const champ = $('texte')
+champ.onfocus = () => v.pause()
+champ.oninput = () => outils()
+champ.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit() }
+  if (e.key === 'Escape') { if (modifie) actions.annuler(); champ.blur() }
+}
+function quitteModif() { if (modifie) champ.value = ''; modifie = null; outils() }
+function outils() {
+  const brouillon = traits.length && !choisi || modifie && traits.length
+  $('gommer').hidden = !brouillon; $('annuler').hidden = !modifie; $('ajouter').hidden = !champ.value.trim()
+  $('ajouter').textContent = modifie ? 'Enregistrer' : 'Ajouter'
+  $('outils').hidden = !brouillon && !modifie && !champ.value.trim()
+}
+function modifier(c) { montre(c); modifie = c.id; champ.value = c.texte; dessine(); champ.focus() }
+
+async function photo() {
+  if (v.seeking) await new Promise(r => v.addEventListener('seeked', r, { once: true }))
+  const c = document.createElement('canvas'), w = c.width = Math.min(1280, v.videoWidth), h = c.height = Math.round(w * v.videoHeight / v.videoWidth), g = c.getContext('2d')
+  g.drawImage(v, 0, 0, w, h); g.lineCap = g.lineJoin = 'round'
+  for (const t of traits) for (const [couleur, l] of [['#0009', 9], ['#ff4133', 5]]) {
+    g.beginPath(); g.lineWidth = l; g.strokeStyle = couleur
+    for (let i = 0; i < t.length; i += 2) g.lineTo(t[i] * w / 100, t[i + 1] * h / 100)
+    g.stroke()
+  }
+  return c.toDataURL('image/jpeg', .85)
+}
+function zone() {
+  if (!traits.length) return null
+  const p = traits.flat(), xs = p.filter((_, i) => i % 2 === 0), ys = p.filter((_, i) => i % 2), x = Math.min(...xs), y = Math.min(...ys)
+  return { x, y, largeur: Math.max(...xs) - x, hauteur: Math.max(...ys) - y }
+}
+$('form').onsubmit = essaie(async e => {
+  e.preventDefault()
+  const texte = champ.value.trim()
+  if (!texte || $('ajouter').disabled) return
+  v.pause(); $('ajouter').disabled = true
+  try {
+    const image = await photo(), seconde = v.currentTime
+    await envoie(chemin(), { id: modifie, seconde, plan: planA(seconde)?.nom || '', zone: zone(), traits, texte, image })
+    modifie = choisi = null; traits = []; champ.value = ''; champ.blur()
+    await relis(); dessine()
+  } finally { $('ajouter').disabled = false }
+})
+function supprime(c) {
+  finalise()
+  if (modifie === c.id) quitteModif()
+  traits = []; choisi = null; perdu = { c, f: film, t: setTimeout(finalise, 6000) }; dessine()
+  dis('Commentaire supprimé', 'Annuler', () => { clearTimeout(perdu?.t); perdu = null; dessine() })
+}
+function finalise() {
+  if (!perdu) return
+  const { c, f, t } = perdu
+  clearTimeout(t); perdu = null; data.commentaires = data.commentaires.filter(x => x !== c); brut = ''
+  fetch(chemin('/' + c.id, f), { method: 'DELETE', keepalive: true }).catch(() => {})
+}
+addEventListener('pagehide', () => { finalise(); if (film) localStorage['position ' + film] = v.currentTime })
+
+const copie = essaie(async (liste, b, nom) => {
+  const texte = [`Commentaires sur le film « ${film} »`,
+    ...liste.map(c => `À ${secondes(c.seconde)}${c.plan ? `, plan « ${c.plan} »` : ''}${c.traits?.length ? ', avec un dessin sur l\'image' : ''}\n${c.texte}`),
+    `Images de ces moments, sur mon Mac : ${data.dossier}/images`].join('\n\n')
+  try { await navigator.clipboard.writeText(texte) } catch { throw Error('Le navigateur a refusé la copie. Clique dans la page, puis réessaie') }
+  b.replaceChildren(icone('coche'), nom ? 'Copié' : ''); setTimeout(() => b.replaceChildren(icone('copie'), nom), 1500)
+})
+$('copier').append(icone('copie'), 'Copier')
+$('copier').onclick = () => copie(visibles().filter(c => !c.fait), $('copier'), 'Copier')
+
+function dessine() {
+  const d = v.duration || 1, l = visibles()
+  dessineTraits(); outils()
+  $('plans').hidden = !data.plans.length
+  $('plans').replaceChildren(...data.plans.map(p => {
+    const s = cree('span', '', p.nom); s.title = p.nom; s.style.left = p.debut / d * 100 + '%'; s.style.width = ((finDe(p) || d) - p.debut) / d * 100 + '%'; return s
+  }))
+  const etat = c => [c.fait && 'fait', c.id === choisi && 'choisi'].filter(Boolean).join(' ')
+  $('points').replaceChildren(...l.map(c => {
+    const b = cree('button', etat(c)); b.ariaLabel = `Commentaire à ${secondes(c.seconde)}`; b.title = c.texte; b.style.left = c.seconde / d * 100 + '%'; b.onclick = () => montre(c); return b
+  }))
+  $('liste').replaceChildren(...l.map(c => {
+    const li = cree('li', etat(c)), corps = cree('div')
+    corps.append(cree('p', '', c.texte))
+    if (c.reponse) { const r = cree('div', 'reponse'); r.append(icone('suite'), cree('p', '', c.reponse)); corps.append(r) }
+    li.append(cree('time', '', nombre(c.seconde)), corps); li.tabIndex = 0
+    li.onclick = () => montre(c); li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) montre(c) }
+    if (c.id === choisi) {
+      const actes = cree('div', 'actes'), fait = bouton('coche', c.fait ? 'Remettre à traiter' : 'Marquer comme fait', essaie(async () => { await envoie(chemin('/' + c.id), { fait: !c.fait }); await relis() }))
+      fait.ariaPressed = !!c.fait
+      actes.append(fait, bouton('copie', 'Copier', b => copie([c], b, '')), bouton('crayon', 'Modifier', () => modifier(c)), bouton('corbeille', 'Supprimer', () => supprime(c)))
+      li.append(actes)
+    }
+    return li
+  }))
+  $('copier').hidden = !l.some(c => !c.fait)
+  moment()
+}
+let etatLecture, etatSon
+function moment() {
+  let t = v.currentTime
+  if (boucle && !v.paused && t >= finDe(boucle) - .02) t = v.currentTime = boucle.debut
+  const p = planA(t), i = data.plans.indexOf(p)
+  $('temps').innerHTML = `${nombre(t)} <span>/ ${nombre(v.duration || 0)}</span>`; $('plan').textContent = p?.nom || ''
+  $('depart').hidden = !v.paused || t > 0 || !v.duration
+  champ.placeholder = `Commenter à ${secondes(t)}`; champ.ariaLabel = champ.placeholder
+  $('tete').style.left = t / (v.duration || 1) * 100 + '%'
+  ligne.ariaValueNow = t; ligne.ariaValueText = secondes(t)
+  ;[...$('plans').children].forEach((s, k) => s.classList.toggle('ici', k === i))
+  const nomLecture = v.paused ? 'Lire' : 'Pause', nomSon = v.muted ? 'Remettre le son' : 'Couper le son'
+  if (etatLecture !== nomLecture) { etatLecture = nomLecture; $('lire').replaceChildren(icone(v.paused ? 'lecture' : 'pause')); $('lire').ariaLabel = nomLecture; $('lire').title = nomLecture + ' (Espace)' }
+  if (etatSon !== nomSon) { etatSon = nomSon; $('couper').replaceChildren(icone(v.muted ? 'muet' : 'haut-parleur')); $('couper').ariaLabel = nomSon; $('couper').title = nomSon + ' (M)' }
+}
+$('boucler').title = $('boucler').ariaLabel = 'Répéter le plan'; $('boucler').title += ' (B)'
+;(function suit() { if (!v.paused) moment(); requestAnimationFrame(suit) })()
+v.ontimeupdate = v.onseeked = moment
+addEventListener('hashchange', ouvre)
+ouvre()
+</script>
+</html>
