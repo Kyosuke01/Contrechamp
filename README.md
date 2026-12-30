@@ -22,7 +22,7 @@ Télécharge le fichier de ton système sur la page de la [dernière version](ht
 
 | Système | Fichier | Ensuite |
 | --- | --- | --- |
-| Windows 10 et 11 | `…-windows.exe` | Ouvre-le, puis lance Contrechamp depuis le Bureau |
+| Windows 11 | `…-windows.exe` | Ouvre-le, puis lance Contrechamp depuis le Bureau |
 | Mac Apple Silicon, macOS 15 ou plus | `…-mac-apple.zip` | Glisse Contrechamp dans Applications |
 | Mac Intel, macOS 15 ou plus | `…-mac-intel.zip` | Glisse Contrechamp dans Applications |
 | Ubuntu et Debian | `…-linux.deb` | `sudo apt install ./Contrechamp-*-linux.deb` |
