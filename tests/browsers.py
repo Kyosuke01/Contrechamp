@@ -1,6 +1,6 @@
 """Suit le parcours d'une personne dans de vrais navigateurs, sur un Contrechamp déjà ouvert : importer, lire, dessiner, commenter, copier, jeter.
     python tests/browsers.py chrome firefox     (demande Playwright)"""
-import pathlib, sys, tempfile
+import pathlib, re, sys, tempfile
 from playwright.sync_api import expect, sync_playwright
 
 ICI = pathlib.Path(__file__).parent
@@ -16,7 +16,10 @@ def importe(page, nom):
 
 def versions(page, nom):
     """Une seule carte par film, la dernière version devant ; ranger à la main ; tout se défait."""
-    v2, cartes = f"{nom}, version 2", page.locator("#films .film")
+    v2 = f"{nom}, version 2"
+    # La liste peut contenir d'autres films
+    cartes = page.locator("#films .film", has_text=re.compile(rf"{re.escape(nom)}|Version \d|Autre film|Le voilier"))
+    mer = page.locator("#films summary", has_text="Mer")
     importe(page, v2)
     choix = page.locator("#version")
     expect(choix.locator("option")).to_have_text(["Version 2", "Version 1"])
@@ -48,17 +51,17 @@ def versions(page, nom):
     page.evaluate("async noms => { for (const n of noms) await envoie(chemin('/range', n), { serie: '', dossier: '' }); await accueil() }", [nom, v2])
     expect(cartes).to_have_count(1)
     range_("Le voilier", "Mer")
-    expect(page.locator("#films h2")).to_have_text("Mer")
+    expect(mer).to_have_count(1)
     expect(cartes).to_have_count(1)
     expect(cartes.locator(".pile")).to_have_text("2 versions")
-    page.locator("#films summary").click()
+    mer.click()
     expect(cartes.first).to_be_hidden()
     page.reload()
-    expect(page.locator("#films h2")).to_have_text("Mer")
+    expect(mer).to_have_count(1)
     expect(cartes.first).to_be_hidden()  # un dossier plié le reste
-    page.locator("#films summary").click()
+    mer.click()
     range_("", "")
-    expect(page.locator("#films h2")).to_have_count(0)
+    expect(mer).to_have_count(0)
     cartes.first.hover()
     cartes.first.get_by_title("Mettre cette version à la Corbeille").click()
     expect(cartes.locator("b")).to_have_text(nom, timeout=30000)

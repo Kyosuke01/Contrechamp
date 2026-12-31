@@ -149,10 +149,12 @@ def corbeille(chemin):
                     "[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($env:A_JETER, 'OnlyErrorDialogs', 'SendToRecycleBin')"]
     else:
         commande = ["/usr/bin/trash", str(chemin)] if sys.platform == "darwin" else ["gio", "trash", str(chemin)]
-    try:
-        subprocess.run(commande, check=True, env={**os.environ, "A_JETER": str(chemin)}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except (OSError, subprocess.CalledProcessError):
-        raise ValueError("La Corbeille n'a pas répondu : le film est resté à sa place.")
+    for _ in range(4):  # le système garde parfois un film occupé un court instant
+        try:
+            return subprocess.run(commande, check=True, env={**os.environ, "A_JETER": str(chemin)}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.CalledProcessError):
+            time.sleep(.5)
+    raise ValueError("La Corbeille n'a pas répondu : le film est resté à sa place.")
 
 
 class Serveur(ThreadingHTTPServer):

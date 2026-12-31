@@ -343,7 +343,7 @@ async function accueil() {
   }))
 }
 // Le nom du film rassemble les versions, le dossier rassemble les films. Un champ vidé redevient automatique.
-let aRanger = null
+let aRanger = null, enRangement = false
 function ouvreRanger(g, seul) {
   const options = noms => [...new Set(noms.filter(Boolean))].map(n => new Option(n))
   aRanger = { g, seul }; $('ranger').returnValue = ''
@@ -355,8 +355,11 @@ $('ranger').onclose = essaie(async () => {
   if ($('ranger').returnValue !== 'oui') return
   const { g, seul } = aRanger, titre = $('serie').value.trim(), change = titre !== g.titre
   // Sortir une seule version fixe le nom des autres, pour qu'elles ne la suivent pas.
-  for (const f of g.films) await envoie(chemin('/range', f.nom), {
-    serie: !change ? f.fixe ? f.serie : '' : !seul || f === seul ? titre : f.serie, dossier: seul ? f.dossier || '' : $('dossier').value })
+  enRangement = true  // la liste ne se relit pas entre deux versions, on les verrait se séparer
+  try {
+    for (const f of g.films) await envoie(chemin('/range', f.nom), {
+      serie: !change ? f.fixe ? f.serie : '' : !seul || f === seul ? titre : f.serie, dossier: seul ? f.dossier || '' : $('dossier').value })
+  } finally { enRangement = false }
   await accueil()
 })
 $('annule-ranger').onclick = () => $('ranger').close('')
@@ -402,7 +405,7 @@ async function relis() {
   if (s !== brut) { brut = s; data = d; dessine() }
 }
 // Les réponses écrites dans le fichier arrivent toutes seules, et l'outil sait que la page est encore ouverte.
-setInterval(() => (film ? relis() : accueil()).catch(() => {}), 5000)
+setInterval(() => enRangement || (film ? relis() : accueil()).catch(() => {}), 5000)
 
 async function bande() {
   const c = $('bande'), g = c.getContext('2d'), moi = bande.tour = {}
