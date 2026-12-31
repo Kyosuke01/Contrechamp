@@ -43,9 +43,9 @@ Name: "{autoprograms}\Contrechamp"; Filename: "{app}\Contrechamp.exe"
 Name: "{autodesktop}\Contrechamp"; Filename: "{app}\Contrechamp.exe"
 
 [Run]
-Filename: "{app}\Contrechamp.exe"; Description: "Ouvrir Contrechamp"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Contrechamp.exe"; Description: "Ouvrir Contrechamp"; Flags: nowait postinstall skipifsilent; BeforeInstall: AttendPython
 ; Une mise à jour silencieuse ferme Contrechamp : elle le rouvre s'il était ouvert.
-Filename: "{app}\Contrechamp.exe"; Flags: nowait skipifnotsilent; Check: EtaitOuvert
+Filename: "{app}\Contrechamp.exe"; Flags: nowait skipifnotsilent; Check: EtaitOuvert; BeforeInstall: AttendPython
 
 [UninstallRun]
 ; Un Contrechamp resté ouvert garderait ses fichiers : la désinstallation serait incomplète.
@@ -66,4 +66,22 @@ end;
 function EtaitOuvert: Boolean;
 begin
   Result := Ouvert;
+end;
+
+{ Juste après la copie, Windows peut encore tenir python3xx.dll : Contrechamp s'ouvrirait sur une erreur. }
+procedure AttendPython;
+var
+  Trouve: TFindRec;
+  Essais: Integer;
+begin
+  if not FindFirst(ExpandConstant('{app}\_internal\python3??.dll'), Trouve) then
+    Exit;
+  FindClose(Trouve);
+  for Essais := 1 to 100 do
+    try
+      TFileStream.Create(ExpandConstant('{app}\_internal\') + Trouve.Name, fmOpenRead or fmShareExclusive).Free;
+      Exit;
+    except
+      Sleep(100);
+    end;
 end;
