@@ -9,7 +9,7 @@ Chaque film a son dossier : films/<nom>/ avec film.*, commentaires.json, shots.t
 import base64, errno, filecmp, http.client, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 ICI = pathlib.Path(__file__).resolve().parent
 PAQUET = hasattr(sys, "frozen")  # programme Windows ou Mac fabriqué par PyInstaller
 FILMS = (pathlib.Path.home() / "Contrechamp" if PAQUET or ICI == pathlib.Path("/usr/share/contrechamp") else ICI) / "films"

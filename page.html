@@ -35,6 +35,7 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 /* Une pile de cartes dépasse derrière la vignette : ce film a plusieurs versions. */
 #films .plusieurs .vue { box-shadow:0 -4px 0 -1px var(--fond),0 -5px 0 -1px #6b6b6b,0 -8px 0 -4px var(--fond),0 -9px 0 -4px #525252 }
 #films .pile { position:absolute; left:8px; top:8px; height:28px; padding:0 8px; background:#171717d9; color:#fff; font-size:12px }
+#films .rappel { color:var(--accent) }
 #films .pile:hover { background:var(--texte); color:var(--creux) }
 #films .pile svg { width:14px; height:14px }
 #films .film { position:relative; min-width:0 }
@@ -298,6 +299,7 @@ function range(l) {
   return tous.sort((a, b) => avant(a.numero, b.numero))
 }
 let groupes = []
+const aTraiter = films => films.reduce((n, f) => n + f.total - f.faits, 0)
 function carte(g, f, titre) {
   const li = cree('li', f.valide ? 'film valide' : 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), reste = f.total - f.faits, plusieurs = !serie && g.films.length > 1
   const [image, duree] = vignettes[f.nom] ||= vignette(f.nom), bonne = plusieurs && !f.valide && g.films.find(x => x.valide)
@@ -316,7 +318,10 @@ function carte(g, f, titre) {
   li.append(o, gestes)
   if (plusieurs) {
     const pile = bouton('versions', 'Voir toutes les versions', () => location.hash = encodeURIComponent('?' + g.titre))
-    pile.className = 'pile'; pile.append(`${g.films.length} versions`); li.classList.add('plusieurs'); li.append(pile)
+    const ouverts = aTraiter(g.films.filter(x => x !== f))  // un commentaire ouvert ne disparaît pas quand une nouvelle version arrive
+    pile.className = ouverts ? 'pile rappel' : 'pile'; pile.append(`${g.films.length} versions` + (ouverts ? `, ${ouverts} à traiter` : ''))
+    if (ouverts) pile.title = pile.ariaLabel = `Voir toutes les versions, ${ouverts} à traiter dans les anciennes`
+    li.classList.add('plusieurs'); li.append(pile)
   }
   return li
 }
@@ -336,7 +341,7 @@ async function accueil() {
   $('films').replaceChildren(...[...dossiers].map(([nom, l]) => {
     const ul = liste(l.map(g => { const [f] = g.films, v = nomVersion(g, f); return carte(g, f, g.films.length < 2 && f.version < 2 || v === f.nom ? g.titre : `${g.titre}, ${v.toLowerCase()}`) }))
     if (!nom && dossiers.size < 2) return ul
-    const d = cree('details'), s = cree('summary'), n = l.length, v = l.filter(g => g.films[0].valide).length, r = l.filter(g => g.films[0].total > g.films[0].faits).length
+    const d = cree('details'), s = cree('summary'), n = l.length, v = l.filter(g => g.films[0].valide).length, r = l.filter(g => aTraiter(g.films)).length
     s.append(icone('plier'), cree('h2', '', nom || 'Sans dossier'), cree('span', '', [`${n} film${n > 1 ? 's' : ''}`, v && `${v} validé${v > 1 ? 's' : ''}`, r && `${r} à traiter`].filter(Boolean).join(', ')))
     d.open = !localStorage['plié ' + nom]; s.onclick = () => d.open ? localStorage['plié ' + nom] = 1 : delete localStorage['plié ' + nom]  // noté avant que le dossier ne bouge
     d.append(s, ul); return d

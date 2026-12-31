@@ -64,6 +64,7 @@ jobs:
           if ($installe.ExitCode) { exit 1 }
           $exe = "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe"
           essaie
+          if (Get-Process Contrechamp -ErrorAction Ignore) { throw 'ouvert sans avoir été demandé' }
           Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
           curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films
           Start-Process $exe 'add "tests/voilier.mp4"' -Wait
@@ -71,7 +72,7 @@ jobs:
           # Installer une nouvelle version par-dessus un Contrechamp ouvert
           if ((Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru).ExitCode) { throw 'mise à jour refusée' }
           essaie
-          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
+          curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films  # rouvert tout seul
       - name: Fabriquer et installer (Linux)
         if: runner.os == 'Linux'
         run: |
