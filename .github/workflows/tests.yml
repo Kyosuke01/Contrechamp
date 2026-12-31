@@ -54,24 +54,32 @@ jobs:
         shell: pwsh
         run: |
           # Une erreur ouvre une fenêtre que personne ne ferme ici : on ne l'attend pas plus d'une minute
-          function essaie {
-            $p = Start-Process $exe check -PassThru
+          # Pas de -Wait : il attendrait aussi le Contrechamp que l'installateur rouvre
+          function lance($programme, $options, $erreur) {
+            $p = Start-Process $programme $options -PassThru
             $null = $p.Handle  # sans lui, ExitCode reste vide
-            if (-not $p.WaitForExit(60000) -or $p.ExitCode -ne 0) { throw 'essai rapide raté' }
+            if (-not $p.WaitForExit(60000) -or $p.ExitCode -ne 0) { throw $erreur }
           }
+          function essaie { lance $exe check 'essai rapide raté' }
           ./packaging/windows.ps1
-          $installe = Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru
-          if ($installe.ExitCode) { exit 1 }
+          lance (Get-Item dist/*-windows.exe) '/VERYSILENT' 'installation refusée'
           $exe = "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe"
           essaie
+          if (Get-Process Contrechamp -ErrorAction Ignore) { throw 'ouvert sans avoir été demandé' }
           Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
           curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films
           Start-Process $exe 'add "tests/voilier.mp4"' -Wait
           if (-not (Test-Path "$HOME\Contrechamp\films\voilier\film.mp4")) { throw 'film pas ajouté' }
           # Installer une nouvelle version par-dessus un Contrechamp ouvert
-          if ((Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru).ExitCode) { throw 'mise à jour refusée' }
+          lance (Get-Item dist/*-windows.exe) '/VERYSILENT /LOG=maj.log' 'mise à jour refusée'
+          curl.exe --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8791/films  # rouvert tout seul
+          if ($LASTEXITCODE) {
+            Get-CimInstance Win32_Process -Filter "Name='Contrechamp.exe' or Name='msedge.exe'" | Format-List ProcessId, ParentProcessId, CreationDate, CommandLine
+            netstat -ano | Select-String 8791
+            Get-Content maj.log | Select-String -NotMatch '_internal'
+            throw 'pas rouvert après la mise à jour'
+          }
           essaie
-          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
       - name: Fabriquer et installer (Linux)
         if: runner.os == 'Linux'
         run: |

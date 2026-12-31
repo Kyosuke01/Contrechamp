@@ -28,6 +28,11 @@ def versions(page, nom):
     page.get_by_role("button", name="Films").click()
     expect(cartes).to_have_count(1)
     expect(cartes.locator("b")).to_have_text(v2)
+    # Un commentaire ouvert dans l'ancienne version reste signalé sur la carte
+    page.evaluate("async nom => { await envoie(chemin('/1', nom), { fait: false }); await accueil() }", nom)
+    expect(cartes.locator(".pile")).to_have_text("2 versions, 1 à traiter")
+    page.evaluate("async nom => { await envoie(chemin('/1', nom), { fait: true }); await accueil() }", nom)
+    expect(cartes.locator(".pile")).to_have_text("2 versions")
     cartes.locator(".pile").click()
     expect(page.locator("#titre")).to_have_text(nom)
     expect(cartes.locator("b")).to_have_text(["Version 2", "Version 1"])
