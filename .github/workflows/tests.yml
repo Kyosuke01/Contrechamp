@@ -71,9 +71,15 @@ jobs:
           Start-Process $exe 'add "tests/voilier.mp4"' -Wait
           if (-not (Test-Path "$HOME\Contrechamp\films\voilier\film.mp4")) { throw 'film pas ajouté' }
           # Installer une nouvelle version par-dessus un Contrechamp ouvert
-          lance (Get-Item dist/*-windows.exe) '/VERYSILENT' 'mise à jour refusée'
+          lance (Get-Item dist/*-windows.exe) '/VERYSILENT /LOG=maj.log' 'mise à jour refusée'
+          curl.exe --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8791/films  # rouvert tout seul
+          if ($LASTEXITCODE) {
+            Get-CimInstance Win32_Process -Filter "Name='Contrechamp.exe' or Name='msedge.exe'" | Format-List ProcessId, ParentProcessId, CreationDate, CommandLine
+            netstat -ano | Select-String 8791
+            Get-Content maj.log | Select-String -NotMatch '_internal'
+            throw 'pas rouvert après la mise à jour'
+          }
           essaie
-          curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films  # rouvert tout seul
       - name: Fabriquer et installer (Linux)
         if: runner.os == 'Linux'
         run: |
