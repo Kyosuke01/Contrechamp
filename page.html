@@ -5,8 +5,8 @@
 <title>Contrechamp</title>
 <link rel="icon" id="icone" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23171717%22/%3E%3Cg stroke-width=%221.6%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.5 7.5v11.4L17 13.2z%22 fill=%22%233ecbff%22 stroke=%22%233ecbff%22/%3E%3Cpath d=%22M24.5 13.1v11.4L15 18.8z%22 fill=%22%23fff%22 stroke=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
-/* Gris sans teinte, pour ne pas fausser les couleurs du film. Le bleu montre où agir et où on en est : il se distingue du rouge du crayon. Le rouge est celui du crayon : il ne sert qu'aux remarques. */
-:root { --fond:#262626; --creux:#171717; --haut:#363636; --trait:#ffffff17; --texte:#ededed; --doux:#a8a8a8; --accent:#3ecbff; --crayon:#ff4133; color-scheme:dark }
+/* Gris sans teinte, pour ne pas fausser les couleurs du film. Le bleu montre où agir et où on en est : il se distingue du rouge du crayon. Le rouge est celui du crayon : il ne sert qu'aux remarques. Le vert ne dit qu'une chose : film validé. */
+:root { --fond:#262626; --creux:#171717; --haut:#363636; --trait:#ffffff17; --texte:#ededed; --doux:#a8a8a8; --accent:#3ecbff; --crayon:#ff4133; --valide:#3ddc84; color-scheme:dark }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 body { margin:0; height:100vh; background:var(--fond); color:var(--texte); font:14px/20px -apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow:hidden }
@@ -26,22 +26,36 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 #logo { width:32px; height:32px }
 #depot { display:flex; flex-direction:column; width:100%; height:240px; border:1px dashed #ffffff4d; border-radius:16px; font-size:20px; line-height:28px; color:var(--texte) }
 #depot small { font-size:14px; line-height:20px; color:var(--doux) }
-#films { list-style:none; margin-block:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(256px,1fr)); gap:24px }
-#films .chapitre { height:28px; font-weight:500; color:var(--doux) }
+#films ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(256px,1fr)); gap:24px }
+#films > * + * { margin-top:32px }
+#films summary { display:flex; align-items:center; gap:8px; width:fit-content; margin-bottom:16px; border-radius:8px; color:var(--doux); cursor:pointer; list-style:none }
+#films summary::-webkit-details-marker { display:none }
+#films h2 { margin:0; font-size:16px; line-height:24px; font-weight:600; color:var(--texte) }
+#films details:not([open]) summary svg { transform:rotate(-90deg) }
+/* Une pile de cartes dépasse derrière la vignette : ce film a plusieurs versions. */
+#films .plusieurs .vue { box-shadow:0 -4px 0 -1px var(--fond),0 -5px 0 -1px #6b6b6b,0 -8px 0 -4px var(--fond),0 -9px 0 -4px #525252 }
+#films .pile { position:absolute; left:8px; top:8px; height:28px; padding:0 8px; background:#171717d9; color:#fff; font-size:12px }
+#films .pile:hover { background:var(--texte); color:var(--creux) }
+#films .pile svg { width:14px; height:14px }
 #films .film { position:relative; min-width:0 }
 #films .ouvre { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 8px; width:100%; height:auto; padding:0; border-radius:8px; background:none; color:var(--texte); text-align:left }
 #films .vue { grid-column:1/-1; position:relative; aspect-ratio:16/9; margin-bottom:8px; border-radius:8px; overflow:hidden; background:var(--creux) }
 #films video { display:block; width:100%; height:100%; object-fit:cover }
-#films .film:hover .vue, #films .ouvre:focus-visible .vue { box-shadow:0 0 0 2px var(--accent) }
+#films .film .ouvre:hover .vue, #films .film .ouvre:focus-visible .vue { box-shadow:0 0 0 2px var(--accent) }
 #films .ouvre:focus-visible { outline:0 }
 #films time { position:absolute; right:8px; bottom:8px; padding:0 6px; border-radius:4px; background:#000000b3; color:#fff; font-size:12px }
 #films time:empty { display:none }
 #films .vue svg { position:absolute; right:8px; top:8px; width:28px; height:28px; padding:6px; border-radius:50%; background:var(--accent); color:var(--creux); stroke-width:2.5 }
-#films b { grid-column:1; padding-right:32px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-#films .etat { grid-column:1; color:var(--doux) }
+#films .valide .vue { background:#00a651 }
+#films .valide video { filter:grayscale(1); opacity:.4 }
+#films .valide .vue svg { inset:0; margin:auto; width:64px; height:64px; padding:16px; background:var(--creux); color:var(--valide) }
+#films b { grid-column:1/-1; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#films .etat { grid-column:1/-1; padding-right:92px; line-height:32px; color:var(--doux); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #films .reste { color:var(--accent) }
-#films .film > button:last-child { position:absolute; right:0; bottom:4px; opacity:0 }
-#films .film:hover > button:last-child, #films .film > button:last-child:focus-visible { opacity:1 }
+#films .gestes { position:absolute; right:0; bottom:0; display:flex }
+#films .gestes button:not(.valider) { opacity:0; background:var(--fond) }
+#films .gestes button:not(.valider):hover { background:var(--haut) }
+#films .film:hover .gestes button:not(.valider), #films .gestes button:not(.valider):focus-visible { opacity:1 }
 body.survol::after { content:"Lâche la vidéo"; position:fixed; inset:0; z-index:9; display:grid; place-items:center; font-size:20px; background:#171717e6 }
 
 #atelier { height:100%; display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr) 320px }
@@ -69,6 +83,10 @@ body.survol::after { content:"Lâche la vidéo"; position:fixed; inset:0; z-inde
 #liste .reponse { display:flex; gap:8px; margin-top:4px; color:var(--doux) }
 #liste .actes { grid-column:2; display:flex; margin:4px 0 0 -8px }
 #liste .actes button:hover { background:#ffffff1a }
+#valider { margin:0 8px 8px }
+.valider { background:var(--haut); color:var(--texte) }
+.valider:hover { background:#454545 }
+.valider.oui { background:var(--valide); color:var(--creux); font-weight:500 }
 #form { margin:8px; padding:4px; background:var(--creux); border-radius:12px }
 #form:focus-within { box-shadow:0 0 0 1px var(--accent) }
 textarea { display:block; width:100%; min-height:36px; max-height:40vh; field-sizing:content; resize:none; background:none; border:0; outline:0; padding:8px }
@@ -103,6 +121,13 @@ textarea::placeholder { color:var(--doux) }
 #message button { color:inherit; font-weight:500 }
 #message button:hover { background:#0000001a }
 #message button[hidden] + i { width:8px }
+#version { min-width:0; height:32px; padding:0 4px; border:0; border-radius:8px; background:var(--haut); color:var(--texte); font:inherit; cursor:pointer }
+#ranger { width:360px; padding:16px; border:0; border-radius:16px; background:var(--haut); color:var(--texte) }
+#ranger::backdrop { background:#0006 }
+#ranger label { display:block; margin-bottom:12px; color:var(--doux) }
+#ranger input { display:block; width:100%; height:36px; margin-top:4px; padding:0 8px; border:0; border-radius:8px; background:var(--creux); color:var(--texte); font:inherit }
+#ranger p { margin:0 0 16px; color:var(--doux) }
+#ranger div { display:flex; justify-content:end; gap:8px }
 #touches { width:320px; padding:16px; border:0; border-radius:16px; background:var(--haut); color:var(--texte) }
 #touches:focus-visible { outline:0 }
 #touches::backdrop { background:#0006 }
@@ -133,13 +158,16 @@ kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; ba
   <symbol id="muet" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/></symbol>
   <symbol id="plein" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="clavier" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="versions" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+  <symbol id="ranger-i" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="plier" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="suite" viewBox="0 0 24 24"><path d="m15 10 5 5-5 5"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></symbol>
 </svg>
 
 <main id="accueil">
-  <header><img id="logo" alt=""><h1>Contrechamp</h1><button id="nouveau" class="fort" title="Tu peux aussi glisser une vidéo n'importe où dans la page"><svg class="i"><use href="#import"/></svg>Importer une vidéo</button></header>
+  <header><img id="logo" alt=""><button id="tous" title="Tous les films" aria-label="Tous les films" hidden><svg class="i"><use href="#retour"/></svg></button><h1 id="titre">Contrechamp</h1><button id="nouveau" class="fort" title="Tu peux aussi glisser une vidéo n'importe où dans la page"><svg class="i"><use href="#import"/></svg>Importer une vidéo</button></header>
   <button id="depot" hidden><svg class="i"><use href="#import"/></svg>Importer une vidéo<small>Clique ou glisse un fichier mp4, mov, m4v ou webm</small></button>
-  <ul id="films"></ul>
+  <div id="films"></div>
 </main>
 
 <input type="file" id="fichier" accept="video/mp4,video/quicktime,video/webm,.m4v" hidden>
@@ -147,13 +175,14 @@ kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; ba
 <main id="atelier" hidden>
   <div id="ecran"><div id="cadre"><video id="v" playsinline preload="auto"></video><svg id="dessin" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><button id="depart" aria-label="Lire"><svg class="i"><use href="#lecture"/></svg></button></div></div>
   <aside id="cote">
-    <header><button id="sortir"><svg class="i"><use href="#retour"/></svg>Films</button><button id="importer"><svg class="i"><use href="#import"/></svg>Importer</button></header>
+    <header><button id="sortir"><svg class="i"><use href="#retour"/></svg>Films</button><select id="version" aria-label="Version" title="Changer de version" hidden></select><button id="importer"><svg class="i"><use href="#import"/></svg>Importer</button></header>
     <header><span id="nom"></span><button id="copier" title="Copier tous les commentaires à traiter"></button></header>
     <ul id="liste"></ul>
     <form id="form">
       <textarea id="texte" rows="1"></textarea>
       <div id="outils"><button type="button" id="gommer">Effacer le dessin</button><button type="button" id="annuler">Annuler</button><button id="ajouter" class="fort">Ajouter</button></div>
     </form>
+    <button id="valider" class="valider"></button>
   </aside>
   <div id="bas">
     <div id="commandes">
@@ -181,16 +210,27 @@ kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; ba
   <dt><kbd>V</kbd></dt><dd>Changer de vitesse</dd>
   <dt><kbd>M</kbd></dt><dd>Couper le son</dd>
   <dt><kbd>F</kbd></dt><dd>Plein écran</dd>
+  <dt><kbd>O</kbd></dt><dd>Valider le film</dd>
 </dl></dialog>
+<dialog id="ranger" closedby="any" aria-label="Ranger"><form method="dialog">
+  <label>Film<input id="serie" list="series" maxlength="120" autocomplete="off"></label>
+  <label>Dossier<input id="dossier" list="dossiers" maxlength="120" autocomplete="off"></label>
+  <p>Deux films qui portent le même nom deviennent deux versions. Un champ vide se remplit d'après le nom du fichier.</p>
+  <div><button type="button" id="annule-ranger">Annuler</button><button class="fort" value="oui">Ranger</button></div>
+  <datalist id="series"></datalist><datalist id="dossiers"></datalist>
+</form></dialog>
 
 <script>
 const $ = id => document.getElementById(id), v = $('v')
-let film = null, data = { commentaires: [], plans: [] }, brut = '', traits = [], choisi = null, modifie = null, perdu = null, boucle = null
+let film = null, serie = null, data = { commentaires: [], plans: [] }, brut = '', traits = [], choisi = null, modifie = null, perdu = null, boucle = null
 
 const nombre = t => t.toFixed(2).replace('.', ','), secondes = t => nombre(t) + ' s'
 const cree = (balise, classe, texte) => { const e = document.createElement(balise); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e }
 const icone = nom => { const t = document.createElement('template'); t.innerHTML = `<svg class="i"><use href="#${nom}"/></svg>`; return t.content.firstChild }
-const bouton = (nom, titre, action) => { const b = cree('button'); b.type = 'button'; b.title = b.ariaLabel = titre; b.append(icone(nom)); b.onclick = e => { e.stopPropagation(); action(b) }; return b }
+const bouton = (nom, titre, action) => { const b = cree('button'); b.type = 'button'; b.title = b.ariaLabel = titre; b.append(icone(nom))
+  // Le second clic d'un double-clic peut tomber sur un bouton qui vient d'apparaître : il ne compte pas.
+  b.onclick = e => { e.stopPropagation(); if (e.detail < 2) action(b) }; return b
+}
 const chemin = (suite = '', f = film) => '/films/' + encodeURIComponent(f) + suite
 const planA = t => data.plans.findLast(p => p.debut <= t + .001)
 const finDe = p => data.plans.find(q => q.debut > p.debut)?.debut ?? v.duration
@@ -217,32 +257,113 @@ const essaie = f => async (...a) => { try { return await f(...a) } catch (e) { d
 const envoie = (url, corps) => demande(url, { method: 'POST', body: JSON.stringify(corps) })
 
 // --- Les films
-let brutFilms = ''
+let brutFilms = '', vignettes = {}
 // Une vignette ne se charge que lorsqu'elle arrive à l'écran.
 const vues = new IntersectionObserver(l => l.forEach(({ isIntersecting, target }) => { if (isIntersecting) { vues.unobserve(target); target.src = target.dataset.film } }), { rootMargin: '200px' })
+function vignette(nom) {
+  const image = cree('video'), duree = cree('time')
+  image.dataset.film = chemin('/film#t=5', nom); image.preload = 'metadata'; image.muted = true
+  image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
+  return [image, duree]
+}
+// « Le port, version 2 », « Le port v2 » et « Le port (2) » sont des versions du même film, « Le port ».
+function decoupe(nom) {
+  const c = nom.match(/^(.+)\s\((\d{1,2})\)$/), m = (c ? c[1] : nom).match(/^(.+?)[\s,_.(-]+(?:version|v)[\s_.]*(\d{1,3})\)?$/i), copie = c ? +c[2] : 1
+  return m ? { titre: m[1], version: +m[2], copie } : { titre: c ? c[1] : nom, version: copie, copie: 1 }
+}
+const cle = t => t.normalize('NFC').toLowerCase().replace(/[\s_-]+/g, ' ').trim()
+const nomVersion = (g, f) => cle(f.titre) === cle(g.titre) ? `Version ${f.version}` + (f.copie > 1 ? ` (${f.copie})` : '') : f.nom
+const numero = t => { const m = t.match(/(?:^|[\s_-])(\d+)\.(\d+)([a-z]?)(?=$|[\s_,-])/i); return m && [+m[1], +m[2], m[3]] }
+const avant = (a, b) => (a?.[0] ?? 1e9) - (b?.[0] ?? 1e9) || (a?.[1] ?? 0) - (b?.[1] ?? 0) || (a?.[2] ?? '').localeCompare(b?.[2] ?? '')
+// Rassemble les versions, la dernière d'abord. Ce que la personne a rangé à la main (serie, dossier) passe avant le nom du fichier.
+function range(l) {
+  const series = new Map(), connus = {}
+  for (const x of [...l].reverse()) {
+    const f = { ...x, ...decoupe(x.nom), fixe: !!x.serie }, t = cle(f.titre)
+    if (f.fixe) connus[t] = f.serie
+    f.serie ||= connus[t] || f.titre  // une nouvelle version suit celles d'avant
+    const k = cle(f.serie), g = series.get(k) || { films: [] }
+    g.titre = f.serie; g.choisi = f.dossier || g.choisi; g.films.unshift(f); series.set(k, g)
+  }
+  const tous = [...series.values()]
+  for (const g of tous) {
+    // Des films aux noms différents, rassemblés à la main, restent dans l'ordre d'arrivée.
+    if (g.films.every(f => cle(f.titre) === cle(g.films[0].titre))) g.films.sort((a, b) => b.version - a.version || b.copie - a.copie)
+    g.numero = numero(g.titre); g.auto = g.numero ? g.numero[0] ? `Chapitre ${g.numero[0]}` : 'Ouverture' : ''  // « 2.1 Le port » va au chapitre 2
+    g.dossier = g.choisi || g.auto
+  }
+  // « Chapitre 2 complet » rejoint le dossier « Chapitre 2 ».
+  const noms = [...new Set(tous.map(g => g.dossier).filter(Boolean))]
+  for (const g of tous) if (!g.dossier) g.dossier = g.auto = noms.find(d => cle(g.titre).startsWith(cle(d)) && !/^[\p{L}\d]/u.test(cle(g.titre).slice(cle(d).length))) || ''
+  return tous.sort((a, b) => avant(a.numero, b.numero))
+}
+let groupes = []
+function carte(g, f, titre) {
+  const li = cree('li', f.valide ? 'film valide' : 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), reste = f.total - f.faits, plusieurs = !serie && g.films.length > 1
+  const [image, duree] = vignettes[f.nom] ||= vignette(f.nom), bonne = plusieurs && !f.valide && g.films.find(x => x.valide)
+  if (!image.src) vues.observe(image)
+  vue.append(image, duree); o.title = f.nom
+  if (f.valide || f.total && !reste) vue.append(icone('coche'))
+  const etat = reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : f.valide || +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'
+  o.append(vue, cree('b', '', titre), cree('span', reste ? 'etat reste' : 'etat', bonne ? `${etat}, ${nomVersion(g, bonne).toLowerCase()} validée` : etat))
+  o.onclick = () => location.hash = encodeURIComponent(f.nom)
+  const gestes = cree('div', 'gestes'), valider = bouton('coche', f.valide ? 'Annuler la validation' : 'Valider le film', () => bascule(f.nom, f.valide, reste))
+  valider.className = f.valide ? 'valider oui' : 'valider'; valider.append(f.valide ? 'Validé' : 'Valider')
+  gestes.append(bouton('ranger-i', 'Ranger', () => ouvreRanger(g, serie && f)), bouton('corbeille', plusieurs ? 'Mettre cette version à la Corbeille' : 'Mettre à la Corbeille', essaie(async () => {
+    if (!confirm(`Mettre « ${f.nom} » et ses commentaires à la Corbeille ?`)) return
+    await demande(chemin('', f.nom), { method: 'DELETE' }); vignettes = {}; await accueil()
+  })), valider)
+  li.append(o, gestes)
+  if (plusieurs) {
+    const pile = bouton('versions', 'Voir toutes les versions', () => location.hash = encodeURIComponent('?' + g.titre))
+    pile.className = 'pile'; pile.append(`${g.films.length} versions`); li.classList.add('plusieurs'); li.append(pile)
+  }
+  return li
+}
 async function accueil() {
   const l = await demande('/films'), b = JSON.stringify(l)
   if (b === brutFilms) return
-  brutFilms = b
-  // « 2.1 Le port » va au chapitre 2. Les films sans numéro restent en haut, le plus récent d'abord.
-  const numero = f => f.nom.match(/(?:^|[\s_-])(\d+)\.(\d+)(?=$|[\s_,-])/)?.slice(1).map(Number) || [-1, 0]
-  l.sort((a, b) => { const x = numero(a), y = numero(b); return x[0] - y[0] || x[1] - y[1] })
+  brutFilms = b; groupes = range(l)
+  const g = serie && groupes.find(g => cle(g.titre) === cle(serie))
+  if (serie && !g) return location.hash = ''  // plus aucune version : retour à la liste
   vues.disconnect(); $('depot').hidden = !!l.length; $('nouveau').hidden = !l.length
-  $('films').replaceChildren(...l.map((f, i) => {
-    const li = cree('li', 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), image = cree('video'), duree = cree('time'), reste = f.total - f.faits, [c] = numero(f)
-    image.dataset.film = chemin('/film#t=5', f.nom); image.preload = 'metadata'; image.muted = true; vues.observe(image)
-    image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
-    vue.append(image, duree); o.title = f.nom
-    if (f.total && !reste) vue.append(icone('coche'))
-    o.append(vue, cree('b', '', f.nom), cree('span', reste ? 'etat reste' : 'etat', reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
-    o.onclick = () => location.hash = encodeURIComponent(f.nom)
-    li.append(cree('div', 'chapitre', c < 0 || i && numero(l[i - 1])[0] === c ? '' : c ? `Chapitre ${c}` : 'Ouverture'), o, bouton('corbeille', 'Mettre à la Corbeille', essaie(async () => {
-      if (!confirm(`Mettre « ${f.nom} » et ses commentaires à la Corbeille ?`)) return
-      await demande(chemin('', f.nom), { method: 'DELETE' }); await accueil()
-    })))
-    return li
+  $('logo').hidden = !!g; $('tous').hidden = !g; $('titre').textContent = g ? g.titre : 'Contrechamp'
+  const liste = cartes => { const u = cree('ul'); u.append(...cartes); return u }
+  if (g) return $('films').replaceChildren(liste(g.films.map(f => carte(g, f, nomVersion(g, f)))))
+  const dossiers = new Map([['', []]])  // les films sans dossier restent en haut
+  for (const g of groupes) dossiers.set(g.dossier, [...dossiers.get(g.dossier) || [], g])
+  if (!dossiers.get('').length) dossiers.delete('')
+  $('films').replaceChildren(...[...dossiers].map(([nom, l]) => {
+    const ul = liste(l.map(g => { const [f] = g.films, v = nomVersion(g, f); return carte(g, f, g.films.length < 2 && f.version < 2 || v === f.nom ? g.titre : `${g.titre}, ${v.toLowerCase()}`) }))
+    if (!nom && dossiers.size < 2) return ul
+    const d = cree('details'), s = cree('summary'), n = l.length, v = l.filter(g => g.films[0].valide).length, r = l.filter(g => g.films[0].total > g.films[0].faits).length
+    s.append(icone('plier'), cree('h2', '', nom || 'Sans dossier'), cree('span', '', [`${n} film${n > 1 ? 's' : ''}`, v && `${v} validé${v > 1 ? 's' : ''}`, r && `${r} à traiter`].filter(Boolean).join(', ')))
+    d.open = !localStorage['plié ' + nom]; s.onclick = () => d.open ? localStorage['plié ' + nom] = 1 : delete localStorage['plié ' + nom]  // noté avant que le dossier ne bouge
+    d.append(s, ul); return d
   }))
 }
+// Le nom du film rassemble les versions, le dossier rassemble les films. Un champ vidé redevient automatique.
+let aRanger = null, enRangement = false
+function ouvreRanger(g, seul) {
+  const options = noms => [...new Set(noms.filter(Boolean))].map(n => new Option(n))
+  aRanger = { g, seul }; $('ranger').returnValue = ''
+  $('serie').value = g.titre; $('dossier').value = g.choisi || ''; $('dossier').placeholder = g.auto || 'Sans dossier'; $('dossier').parentNode.hidden = !!seul
+  $('series').replaceChildren(...options(groupes.map(x => x.titre))); $('dossiers').replaceChildren(...options(groupes.map(x => x.dossier)))
+  $('ranger').showModal(); $('serie').select()
+}
+$('ranger').onclose = essaie(async () => {
+  if ($('ranger').returnValue !== 'oui') return
+  const { g, seul } = aRanger, titre = $('serie').value.trim(), change = titre !== g.titre
+  // Sortir une seule version fixe le nom des autres, pour qu'elles ne la suivent pas.
+  enRangement = true  // la liste ne se relit pas entre deux versions, on les verrait se séparer
+  try {
+    for (const f of g.films) await envoie(chemin('/range', f.nom), {
+      serie: !change ? f.fixe ? f.serie : '' : !seul || f === seul ? titre : f.serie, dossier: seul ? f.dossier || '' : $('dossier').value })
+  } finally { enRangement = false }
+  await accueil()
+})
+$('annule-ranger').onclick = () => $('ranger').close('')
+$('tous').onclick = () => location.hash = ''
 const depose = essaie(async f => {
   if (!f) return
   dis('Import en cours'); clearTimeout(minuterie)
@@ -260,13 +381,18 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 const ouvre = essaie(async () => {
   finalise(); v.pause(); bande.tour = null
   film = decodeURIComponent(location.hash.slice(1)) || null
+  if (film?.[0] === '?') { serie = film.slice(1); film = null } else if (!film) serie = null  // « ? » : toutes les versions d'un film
   $('accueil').hidden = !!film; $('atelier').hidden = !film
   traits = []; choisi = boucle = null; brut = brutFilms = ''; quitteModif()
-  document.title = film ? film + ' · Contrechamp' : 'Contrechamp'
+  document.title = film || serie ? (film || serie) + ' · Contrechamp' : 'Contrechamp'
   if (!film) { v.removeAttribute('src'); v.load(); return await accueil() }
+  vignettes = {}; $('version').hidden = true
   $('nom').textContent = $('nom').title = film
   await relis()
   v.src = chemin('/film')
+  const moi = film, g = range(await demande('/films')).find(g => g.films.some(f => f.nom === moi))
+  if (film !== moi || !g || g.films.length < 2) return
+  $('version').replaceChildren(...g.films.map(f => new Option(nomVersion(g, f), f.nom, false, f.nom === moi))); $('version').hidden = false
 })
 v.onerror = () => { if (film) dis('Ce navigateur ne sait pas lire ce film. Un mp4 classique passe partout') }
 v.onloadedmetadata = () => {
@@ -279,7 +405,7 @@ async function relis() {
   if (s !== brut) { brut = s; data = d; dessine() }
 }
 // Les réponses écrites dans le fichier arrivent toutes seules, et l'outil sait que la page est encore ouverte.
-setInterval(() => (film ? relis() : accueil()).catch(() => {}), 5000)
+setInterval(() => enRangement || (film ? relis() : accueil()).catch(() => {}), 5000)
 
 async function bande() {
   const c = $('bande'), g = c.getContext('2d'), moi = bande.tour = {}
@@ -325,6 +451,15 @@ v.onplay = () => { traits = []; choisi = null; dessine() }
 v.onpause = () => { localStorage['position ' + film] = v.currentTime; moment() }
 v.onended = () => { if (boucle) { v.currentTime = boucle.debut; v.play() } }
 
+// Le film est retenu : la personne a pu en ouvrir un autre avant de cliquer sur « Annuler ».
+const valide = essaie(async (oui, f) => {
+  await envoie(chemin('/valide', f), { valide: oui }); await (film ? relis() : accueil())
+  dis(oui ? 'Film validé' : 'Validation annulée', oui && 'Annuler', () => valide(false, f))
+})
+function bascule(f, oui, reste) {
+  if (oui || !reste) return valide(!oui, f)
+  dis(reste > 1 ? `Il reste ${reste} commentaires à traiter` : 'Il reste un commentaire à traiter', 'Valider quand même', () => valide(true, f))
+}
 const actions = {
   lire: joue, depart: joue,
   boucler() { boucle = boucle ? null : planA(v.currentTime) || { debut: 0 }; $('boucler').ariaPressed = !!boucle },
@@ -332,7 +467,8 @@ const actions = {
   couper() { v.muted = !v.muted; moment() },
   agrandir() { document.fullscreenElement ? document.exitFullscreen() : $('ecran').requestFullscreen() },
   aide() { $('touches').showModal() },
-  sortir() { location.hash = '' },
+  sortir() { location.hash = serie ? encodeURIComponent('?' + serie) : '' },
+  valider() { bascule(film, data.valide, visibles().filter(c => !c.fait).length) },
   gommer() { traits = []; dessine(); $('texte').focus() },
   annuler() { quitteModif(); traits = []; dessine() },
 }
@@ -342,12 +478,14 @@ function saute(sens) {
   const l = [...data.plans.map(p => p.debut)], t = v.currentTime
   va(sens > 0 ? l.find(d => d > t + .02) ?? t : l.findLast(d => d < t - .3) ?? 0)
 }
+const reduis = () => document.fullscreenElement && document.exitFullscreen()
+$('version').onchange = e => { e.target.blur(); location.hash = encodeURIComponent(e.target.value) }
 addEventListener('keydown', e => {
-  if (!film || e.target.matches('textarea') || e.metaKey || e.ctrlKey || e.altKey || $('touches').open) return
+  if (!film || e.target.matches('textarea, select') || e.metaKey || e.ctrlKey || e.altKey || $('touches').open) return
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
   if (k === ' ' && e.target.matches('button')) return
   const f = { ' ': joue, ArrowLeft: () => va(v.currentTime - (e.shiftKey ? 1 : data.image)), ArrowRight: () => va(v.currentTime + (e.shiftKey ? 1 : data.image)), ArrowUp: () => saute(-1), ArrowDown: () => saute(1),
-    c: async () => { if (document.fullscreenElement) await document.exitFullscreen(); $('texte').focus() }, b: actions.boucler, v: actions.vitesse, m: actions.couper, f: actions.agrandir, '?': actions.aide }[k]
+    c: async () => { await reduis(); $('texte').focus() }, o: async () => { if (!e.repeat) { await reduis(); actions.valider() } }, b: actions.boucler, v: actions.vitesse, m: actions.couper, f: actions.agrandir, '?': actions.aide }[k]
   if (f) { e.preventDefault(); f() }
 })
 
@@ -419,6 +557,7 @@ $('form').onsubmit = essaie(async e => {
   try {
     const image = await photo(), seconde = v.currentTime
     await envoie(chemin(), { id: modifie, seconde, plan: planA(seconde)?.nom || '', zone: zone(), traits, texte, image })
+    if (data.valide) dis("Avec ce commentaire, le film n'est plus validé")
     modifie = choisi = null; traits = []; champ.value = ''; champ.blur()
     await relis(); dessine()
   } finally { $('ajouter').disabled = false }
@@ -441,7 +580,12 @@ const copie = essaie(async (liste, b, nom) => {
   const texte = [`Commentaires sur le film « ${film} »`,
     ...liste.map(c => `À ${secondes(c.seconde)}${c.plan ? `, plan « ${c.plan} »` : ''}${c.traits?.length ? ', avec un dessin sur l\'image' : ''}\n${c.texte}`),
     `Images de ces moments, sur mon ordinateur : ${data.dossier}${data.dossier.includes('\\') ? '\\' : '/'}images`].join('\n\n')
-  try { await navigator.clipboard.writeText(texte) } catch { throw Error('Le navigateur a refusé la copie. Clique dans la page, puis réessaie') }
+  try { await navigator.clipboard.writeText(texte) } catch {  // certains navigateurs intégrés refusent : l'ancienne méthode y passe souvent
+    const t = cree('textarea'); t.value = texte; t.style.cssText = 'position:fixed;opacity:0'
+    document.body.append(t); t.select()
+    const fait = document.execCommand('copy'); t.remove()
+    if (!fait) throw Error(`Ce navigateur bloque la copie. Ouvre ${location.origin} dans Chrome, Edge, Firefox ou Safari`)
+  }
   b.replaceChildren(icone('coche'), nom ? 'Copié' : ''); setTimeout(() => b.replaceChildren(icone('copie'), nom), 1500)
 })
 $('copier').append(icone('copie'), 'Copier')
@@ -473,6 +617,8 @@ function dessine() {
     return li
   }))
   $('copier').hidden = !l.some(c => !c.fait)
+  $('valider').className = data.valide ? 'valider oui' : 'valider'; $('valider').title = data.valide ? 'Annuler la validation (O)' : 'Valider le film (O)'
+  $('valider').replaceChildren(icone('coche'), data.valide ? 'Film validé' : 'Valider le film')
   moment()
 }
 let etatLecture, etatSon

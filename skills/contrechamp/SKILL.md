@@ -1,11 +1,11 @@
 ---
 name: contrechamp
-description: Lire et traiter les commentaires laissés sur un film dans Contrechamp, y répondre, ou poser une nouvelle version à relire. À utiliser dès qu'on parle de retours sur une vidéo ou une cinématique.
+description: Lire et traiter les commentaires laissés sur un film dans Contrechamp, y répondre, poser une nouvelle version à relire, ou savoir quels films sont validés. À utiliser dès qu'on parle de retours sur une vidéo ou une cinématique.
 ---
 
 # Contrechamp
 
-Contrechamp est une page locale où une personne commente un film sur une timeline et dessine sur l'image. Tu lis ses commentaires, tu corriges le film, tu réponds, puis tu poses la nouvelle version.
+Contrechamp est une page locale où une personne commente un film sur une timeline et dessine sur l'image. Tu lis ses commentaires, tu corriges le film, tu réponds, puis tu poses la nouvelle version. Quand le film lui convient, la personne le valide.
 
 ## Trouver les films
 
@@ -24,9 +24,30 @@ films/Mon film/
   shots.txt           les plans, facultatif
 ```
 
+## Savoir où en est chaque film
+
+`valide`, en haut de `commentaires.json`, vaut `true` quand la personne a validé ce film. S'il est absent ou vaut `false`, le film n'est pas validé.
+
+La commande `list` donne une ligne par film, le plus récent d'abord, avec son état après une tabulation :
+
+```
+Ouverture, version 2	validé
+Le port	2 à traiter
+Ouverture	traité
+La tempête	sans commentaire
+```
+
+Elle se lance comme `add`, plus bas : `python3 contrechamp.py list`. Sous Windows, le programme installé n'affiche rien : lis les fichiers.
+
+- **validé** : c'est cette version, et elle seule, que la personne veut utiliser. Ne la refais pas et ne la remplace pas.
+- **traité** : tous les commentaires sont cochés, mais la personne n'a rien validé.
+- **sans commentaire** : ne le prends pas pour un accord. Demande à la personne si elle valide le film.
+- Une nouvelle version n'est jamais validée d'office, même si l'ancienne l'était. Un nouveau commentaire retire la validation.
+- Un film peut être validé avec des commentaires encore ouverts (« validé, 2 à traiter ») : demande à la personne s'il faut les traiter dans une prochaine version.
+
 ## Lire les commentaires
 
-`commentaires.json` contient `film`, son nom, et `commentaires`, la liste, dans l'ordre du film :
+`commentaires.json` contient `film`, son nom, `valide`, et `commentaires`, la liste, dans l'ordre du film. Voici un commentaire :
 
 ```json
 {
@@ -78,7 +99,7 @@ Si la personne modifie ensuite son commentaire, `fait` repasse à `false` : il e
 
 La commande copie le film et affiche son nouveau dossier (sauf sous Windows, où elle n'affiche rien).
 
-- Le nom du fichier devient le nom du film : choisis-le clair, avec la version, comme `Ouverture, version 2.mp4`. Un numéro range le film par chapitre : `2.1 Le port.mp4` va au chapitre 2.
+- Le nom du fichier devient le nom du film : choisis-le clair, avec la version, comme `Ouverture, version 2.mp4`. La liste montre une seule carte par film, sa dernière version devant : garde exactement le même nom avant « , version 2 », sinon la personne voit deux films. Un numéro range le film dans un dossier : `2.1 Le port.mp4` va dans « Chapitre 2 ».
 - Pose chaque nouvelle version sous un nouveau nom. L'ancienne garde ses commentaires, la nouvelle commence sans aucun : rappelle à la personne les questions restées ouvertes.
 - Le fichier des plans est facultatif, mais utile. Il peut porter n'importe quel nom, et il nomme les plans sur la timeline et dans les commentaires. Une ligne par plan, avec la seconde où il commence et son nom :
 
@@ -91,6 +112,8 @@ Dis ensuite à la personne quel film t'attend dans Contrechamp, et ce qu'elle do
 
 ## À éviter
 
+- Changer `serie` ou `dossier`, en haut de `commentaires.json` : c'est le rangement fait à la main par la personne.
+- Écrire `valide` toi-même : c'est la décision de la personne, avec le bouton **Valider le film**.
 - Cocher un commentaire sans avoir revu le film.
 - Remplacer `film.mp4` dans un dossier existant : les commentaires ne correspondraient plus aux images.
 - Supprimer un film ou un commentaire. C'est à la personne de le faire, depuis la page.
