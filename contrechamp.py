@@ -311,6 +311,7 @@ def verifie():
         classe(d, " Le port ", "Mer"); f = next(f for f in liste() if f["nom"] == d.name)
         assert (f["serie"], f["dossier"], f["valide"], f["total"]) == ("Le port", "Mer", True, 2)  # ranger ne touche ni aux commentaires ni à la validation
         classe(d, "", " "); assert not {"serie", "dossier"} & set(lis(d))
+        os.utime(film_de(d), (1, 1))  # deux copies peuvent tomber au même instant de l'horloge
         ordre = [f["nom"] for f in liste()]; note(d, c); assert [f["nom"] for f in liste()] == ordre == ["Été n° 1 (2)", "Été n° 1"] and not lis(d)["valide"]  # une nouvelle remarque retire la validation
         assert [etat({"total": t, "faits": n, "valide": v}) for t, n, v in ((0, 0, True), (2, 2, False), (0, 0, False))] == ["validé", "traité", "sans commentaire"]
         (d / "shots.txt").write_text("0 Début\n2,5 La suite\n", "utf-8"); assert plans(d)[1] == {"debut": 2.5, "nom": "La suite"}

@@ -53,18 +53,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          # Une erreur ouvre une fenêtre que personne ne ferme ici : on ne l'attend pas plus d'une minute
+          function essaie {
+            $p = Start-Process $exe check -PassThru
+            $null = $p.Handle  # sans lui, ExitCode reste vide
+            if (-not $p.WaitForExit(60000) -or $p.ExitCode -ne 0) { throw 'essai rapide raté' }
+          }
           ./packaging/windows.ps1
           $installe = Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru
           if ($installe.ExitCode) { exit 1 }
           $exe = "$env:LOCALAPPDATA\Programs\Contrechamp\Contrechamp.exe"
-          if ((Start-Process $exe check -Wait -PassThru).ExitCode) { exit 1 }
+          essaie
           Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
           curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8791/films
           Start-Process $exe 'add "tests/voilier.mp4"' -Wait
           if (-not (Test-Path "$HOME\Contrechamp\films\voilier\film.mp4")) { throw 'film pas ajouté' }
           # Installer une nouvelle version par-dessus un Contrechamp ouvert
           if ((Start-Process (Get-Item dist/*-windows.exe) '/VERYSILENT' -Wait -PassThru).ExitCode) { throw 'mise à jour refusée' }
-          if ((Start-Process $exe check -Wait -PassThru).ExitCode) { exit 1 }
+          essaie
           Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Contrechamp.lnk"
       - name: Fabriquer et installer (Linux)
         if: runner.os == 'Linux'
