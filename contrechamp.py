@@ -115,11 +115,18 @@ def valide(dossier, oui):
         ecris(dossier, {**lis(dossier), "valide": bool(oui)})
 
 
+def classe(dossier, serie, rangement):
+    """Range un film à la main : le film dont il est une version, et son dossier dans la liste. Vide : d'après son nom. Aucun fichier ne bouge."""
+    choix = {"serie": str(serie).strip()[:120], "dossier": str(rangement).strip()[:120]}
+    with verrou:
+        ecris(dossier, {**{k: v for k, v in lis(dossier).items() if k not in choix}, **{k: v for k, v in choix.items() if v}})
+
+
 def liste():
     """Les films, le plus récent d'abord, avec leur état."""
     with verrou:  # Windows refuse de remplacer un fichier qu'on est en train de lire
-        ds = sorted((d for d in FILMS.iterdir() if (d / "commentaires.json").exists()), key=lambda d: -d.stat().st_ctime)
-        return [{"nom": d.name, "total": len(c), "faits": sum(bool(x.get("fait")) for x in c), "valide": bool(f.get("valide"))} for d in ds for f in [lis(d)] for c in [f["commentaires"]]]
+        ds = sorted((d for d in FILMS.iterdir() if (d / "commentaires.json").exists()), key=lambda d: -(film_de(d) or d).stat().st_mtime)  # date d'arrivée : commenter ou ranger ne change pas l'ordre
+        return [{"nom": d.name, "total": len(c), "faits": sum(bool(x.get("fait")) for x in c), "valide": bool(f.get("valide")), "serie": f.get("serie", ""), "dossier": f.get("dossier", "")} for d in ds for f in [lis(d)] for c in [f["commentaires"]]]
 
 
 def etat(f):
@@ -252,6 +259,8 @@ class Page(BaseHTTPRequestHandler):
         corps = json.loads(self.rfile.read(reste))
         if p[2:] == ["valide"]:
             valide(self.dossier(p[1]), corps["valide"])
+        elif p[2:] == ["range"]:
+            classe(self.dossier(p[1]), corps["serie"], corps["dossier"])
         elif len(p) == 3:
             coche(self.dossier(p[1]), int(p[2]), corps["fait"])
         else:
@@ -299,7 +308,10 @@ def verifie():
         efface(d, 1); assert [k["id"] for k in lis(d)["commentaires"]] == [2, 3] and not (d / "images/1.jpg").exists()
         coche(d, 2, True)
         valide(d, True); f = next(f for f in liste() if f["nom"] == d.name); assert f["valide"] and etat(f) == "validé, 1 à traiter"
-        note(d, c); assert not lis(d)["valide"]  # une nouvelle remarque retire la validation
+        classe(d, " Le port ", "Mer"); f = next(f for f in liste() if f["nom"] == d.name)
+        assert (f["serie"], f["dossier"], f["valide"], f["total"]) == ("Le port", "Mer", True, 2)  # ranger ne touche ni aux commentaires ni à la validation
+        classe(d, "", " "); assert not {"serie", "dossier"} & set(lis(d))
+        ordre = [f["nom"] for f in liste()]; note(d, c); assert [f["nom"] for f in liste()] == ordre == ["Été n° 1 (2)", "Été n° 1"] and not lis(d)["valide"]  # une nouvelle remarque retire la validation
         assert [etat({"total": t, "faits": n, "valide": v}) for t, n, v in ((0, 0, True), (2, 2, False), (0, 0, False))] == ["validé", "traité", "sans commentaire"]
         (d / "shots.txt").write_text("0 Début\n2,5 La suite\n", "utf-8"); assert plans(d)[1] == {"debut": 2.5, "nom": "La suite"}
         serveur = Serveur(("127.0.0.1", 0), Page)
@@ -321,6 +333,7 @@ def verifie():
         assert json.loads(demande("POST", "/depose/L'été, 2.webm", film)[2]) == {"nom": "L'été, 2"}
         assert demande("GET", "/films/L'été, 2/film") == (200, "video/webm", film)
         assert demande("GET", "/films/L'été, 2/film", Range="bytes=255-256") == (206, "video/webm", b"\xff\x00")
+        assert demande("POST", "/films/L'été, 2/range", '{"serie": "Mer", "dossier": ""}')[0] == 200 and lis(FILMS / "L'été, 2")["serie"] == "Mer"
         assert demande("POST", "/films/L'été, 2/valide", '{"valide": true}')[0] == 200 and lis(FILMS / "L'été, 2")["valide"]
         assert demande("GET", "/films", Origin="http://ailleurs.test")[0] == 403
         assert not list(FILMS.glob(".arrive-*"))

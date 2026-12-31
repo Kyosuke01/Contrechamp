@@ -99,7 +99,7 @@ Si la personne modifie ensuite son commentaire, `fait` repasse à `false` : il e
 
 La commande copie le film et affiche son nouveau dossier (sauf sous Windows, où elle n'affiche rien).
 
-- Le nom du fichier devient le nom du film : choisis-le clair, avec la version, comme `Ouverture, version 2.mp4`. Un numéro range le film par chapitre : `2.1 Le port.mp4` va au chapitre 2.
+- Le nom du fichier devient le nom du film : choisis-le clair, avec la version, comme `Ouverture, version 2.mp4`. La liste montre une seule carte par film, sa dernière version devant : garde exactement le même nom avant « , version 2 », sinon la personne voit deux films. Un numéro range le film dans un dossier : `2.1 Le port.mp4` va dans « Chapitre 2 ».
 - Pose chaque nouvelle version sous un nouveau nom. L'ancienne garde ses commentaires, la nouvelle commence sans aucun : rappelle à la personne les questions restées ouvertes.
 - Le fichier des plans est facultatif, mais utile. Il peut porter n'importe quel nom, et il nomme les plans sur la timeline et dans les commentaires. Une ligne par plan, avec la seconde où il commence et son nom :
 
@@ -112,6 +112,7 @@ Dis ensuite à la personne quel film t'attend dans Contrechamp, et ce qu'elle do
 
 ## À éviter
 
+- Changer `serie` ou `dossier`, en haut de `commentaires.json` : c'est le rangement fait à la main par la personne.
 - Écrire `valide` toi-même : c'est la décision de la personne, avec le bouton **Valider le film**.
 - Cocher un commentaire sans avoir revu le film.
 - Remplacer `film.mp4` dans un dossier existant : les commentaires ne correspondraient plus aux images.

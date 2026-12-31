@@ -11,6 +11,7 @@
 - **Commente** un moment précis, et dessine sur l'image pour montrer de quoi tu parles.
 - **Copie** tous tes retours d'un clic, avec les minutages, pour les coller dans un message.
 - **Coche** ce qui est fait au fil des corrections.
+- **Retrouve** chaque film dans son dossier, sa dernière version devant et les anciennes derrière.
 - **Valide** le film quand il est bon, même sans commentaire : sa miniature passe en vert.
 
 Pratique avec un **agent IA** : il crée une cinématique, tu lui montres quoi corriger, il te répond sous chaque commentaire.
@@ -48,6 +49,8 @@ python3 contrechamp.py
 2. Mets en pause, dessine sur l'image si besoin, et écris ton commentaire.
 3. Clique sur **Copier** et colle tes retours où tu veux.
 4. Quand le film est bon, clique sur **Valider le film**, ou sur **Valider** dans la liste. Un nouveau commentaire retire la validation.
+
+`Le port, version 2.mp4` rejoint tout seul `Le port.mp4`, et `2.1 Le port.mp4` va dans le dossier « Chapitre 2 ». Pour ranger autrement, passe sur un film et clique sur l'icône de dossier.
 
 Le bouton clavier, en bas à droite, montre tous les raccourcis.
 

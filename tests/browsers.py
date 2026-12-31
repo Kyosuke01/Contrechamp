@@ -6,6 +6,65 @@ from playwright.sync_api import expect, sync_playwright
 ICI = pathlib.Path(__file__).parent
 
 
+def importe(page, nom):
+    with tempfile.TemporaryDirectory() as t:
+        film = pathlib.Path(t, nom + ".mp4")
+        film.write_bytes((ICI / "voilier.mp4").read_bytes())
+        page.set_input_files("#fichier", film)
+        expect(page.locator("#nom")).to_have_text(nom, timeout=30000)
+
+
+def versions(page, nom):
+    """Une seule carte par film, la dernière version devant ; ranger à la main ; tout se défait."""
+    v2, cartes = f"{nom}, version 2", page.locator("#films .film")
+    importe(page, v2)
+    choix = page.locator("#version")
+    expect(choix.locator("option")).to_have_text(["Version 2", "Version 1"])
+    choix.select_option("Version 1")
+    expect(page.locator("#nom")).to_have_text(nom)
+    page.get_by_role("button", name="Films").click()
+    expect(cartes).to_have_count(1)
+    expect(cartes.locator("b")).to_have_text(v2)
+    cartes.locator(".pile").click()
+    expect(page.locator("#titre")).to_have_text(nom)
+    expect(cartes.locator("b")).to_have_text(["Version 2", "Version 1"])
+    page.screenshot(path=f"{nom}, versions.png")
+
+    def range_(serie, dossier=None, garde=True):
+        cartes.first.hover()
+        cartes.first.get_by_title("Ranger").click()
+        page.fill("#serie", serie)
+        if dossier is not None:
+            page.fill("#dossier", dossier)
+        page.locator("#ranger button", has_text="Ranger").click() if garde else page.keyboard.press("Escape")
+        expect(page.locator("#ranger")).to_be_hidden()
+    range_("Autre film")  # sortir la version 2 : l'autre garde son nom
+    expect(cartes).to_have_count(1)
+    page.click("#tous")
+    expect(cartes).to_have_count(2)
+    range_("Rien", garde=False)  # Échap ne range rien, même après un rangement
+    page.wait_for_timeout(300)
+    assert not page.locator("#films b", has_text="Rien").count()
+    page.evaluate("async noms => { for (const n of noms) await envoie(chemin('/range', n), { serie: '', dossier: '' }); await accueil() }", [nom, v2])
+    expect(cartes).to_have_count(1)
+    range_("Le voilier", "Mer")
+    expect(page.locator("#films h2")).to_have_text("Mer")
+    expect(cartes).to_have_count(1)
+    expect(cartes.locator(".pile")).to_have_text("2 versions")
+    page.locator("#films summary").click()
+    expect(cartes.first).to_be_hidden()
+    page.reload()
+    expect(page.locator("#films h2")).to_have_text("Mer")
+    expect(cartes.first).to_be_hidden()  # un dossier plié le reste
+    page.locator("#films summary").click()
+    range_("", "")
+    expect(page.locator("#films h2")).to_have_count(0)
+    cartes.first.hover()
+    cartes.first.get_by_title("Mettre cette version à la Corbeille").click()
+    expect(cartes.locator("b")).to_have_text(nom, timeout=30000)
+    expect(cartes.locator(".pile")).to_have_count(0)
+
+
 def parcours(page, nom, chromium):
     page.goto("http://localhost:8791/")
     with tempfile.TemporaryDirectory() as t:
@@ -119,8 +178,9 @@ def parcours(page, nom, chromium):
     expect(carte.locator(".vue svg")).to_be_visible()  # tout est coché : le film porte l'icône
     page.screenshot(path=f"{nom}, traité.png")
     page.on("dialog", lambda d: d.accept())
+    versions(page, nom)
     carte.hover()
-    carte.locator(".gestes button").first.click()
+    carte.get_by_title("Mettre à la Corbeille").click()
     expect(carte).to_have_count(0, timeout=30000)
     assert not dossier.exists(), "le film n'est pas parti à la Corbeille"
 
