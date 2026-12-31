@@ -47,7 +47,7 @@ python3 contrechamp.py
 1. Glisse une vidéo mp4, mov, m4v ou webm dans la page.
 2. Mets en pause, dessine sur l'image si besoin, et écris ton commentaire.
 3. Clique sur **Copier** et colle tes retours où tu veux.
-4. Quand le film est bon, clique sur **Valider le film**. Un nouveau commentaire retire la validation.
+4. Quand le film est bon, clique sur **Valider le film**, ou sur **Valider** dans la liste. Un nouveau commentaire retire la validation.
 
 Le bouton clavier, en bas à droite, montre tous les raccourcis.
 

@@ -40,12 +40,12 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 #films .valide .vue { background:#00a651 }
 #films .valide video { filter:grayscale(1); opacity:.4 }
 #films .valide .vue svg { inset:0; margin:auto; width:64px; height:64px; padding:16px; background:var(--creux); color:var(--valide) }
-#films .valide .etat { color:var(--valide) }
-#films b { grid-column:1; padding-right:32px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-#films .etat { grid-column:1; color:var(--doux) }
+#films b { grid-column:1/-1; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#films .etat { grid-column:1; line-height:32px; color:var(--doux) }
 #films .reste { color:var(--accent) }
-#films .film > button:last-child { position:absolute; right:0; bottom:4px; opacity:0 }
-#films .film:hover > button:last-child, #films .film > button:last-child:focus-visible { opacity:1 }
+#films .gestes { position:absolute; right:0; bottom:0; display:flex }
+#films .gestes button:first-child { opacity:0 }
+#films .film:hover .gestes button, #films .gestes button:focus-visible { opacity:1 }
 body.survol::after { content:"Lâche la vidéo"; position:fixed; inset:0; z-index:9; display:grid; place-items:center; font-size:20px; background:#171717e6 }
 
 #atelier { height:100%; display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr) 320px }
@@ -73,9 +73,10 @@ body.survol::after { content:"Lâche la vidéo"; position:fixed; inset:0; z-inde
 #liste .reponse { display:flex; gap:8px; margin-top:4px; color:var(--doux) }
 #liste .actes { grid-column:2; display:flex; margin:4px 0 0 -8px }
 #liste .actes button:hover { background:#ffffff1a }
-#valider { margin:0 8px 8px; background:var(--haut); color:var(--texte) }
-#valider:hover { background:#454545 }
-#valider.valide { background:var(--valide); color:var(--creux); font-weight:500 }
+#valider { margin:0 8px 8px }
+.valider { background:var(--haut); color:var(--texte) }
+.valider:hover { background:#454545 }
+.valider.oui { background:var(--valide); color:var(--creux); font-weight:500 }
 #form { margin:8px; padding:4px; background:var(--creux); border-radius:12px }
 #form:focus-within { box-shadow:0 0 0 1px var(--accent) }
 textarea { display:block; width:100%; min-height:36px; max-height:40vh; field-sizing:content; resize:none; background:none; border:0; outline:0; padding:8px }
@@ -161,7 +162,7 @@ kbd { display:inline-block; min-width:24px; padding:0 6px; border-radius:4px; ba
       <textarea id="texte" rows="1"></textarea>
       <div id="outils"><button type="button" id="gommer">Effacer le dessin</button><button type="button" id="annuler">Annuler</button><button id="ajouter" class="fort">Ajouter</button></div>
     </form>
-    <button id="valider"></button>
+    <button id="valider" class="valider"></button>
   </aside>
   <div id="bas">
     <div id="commandes">
@@ -229,9 +230,15 @@ const essaie = f => async (...a) => { try { return await f(...a) } catch (e) { d
 const envoie = (url, corps) => demande(url, { method: 'POST', body: JSON.stringify(corps) })
 
 // --- Les films
-let brutFilms = ''
+let brutFilms = '', vignettes = {}
 // Une vignette ne se charge que lorsqu'elle arrive à l'écran.
 const vues = new IntersectionObserver(l => l.forEach(({ isIntersecting, target }) => { if (isIntersecting) { vues.unobserve(target); target.src = target.dataset.film } }), { rootMargin: '200px' })
+function vignette(nom) {
+  const image = cree('video'), duree = cree('time')
+  image.dataset.film = chemin('/film#t=5', nom); image.preload = 'metadata'; image.muted = true
+  image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
+  return [image, duree]
+}
 async function accueil() {
   const l = await demande('/films'), b = JSON.stringify(l)
   if (b === brutFilms) return
@@ -241,17 +248,20 @@ async function accueil() {
   l.sort((a, b) => { const x = numero(a), y = numero(b); return x[0] - y[0] || x[1] - y[1] })
   vues.disconnect(); $('depot').hidden = !!l.length; $('nouveau').hidden = !l.length
   $('films').replaceChildren(...l.map((f, i) => {
-    const li = cree('li', f.valide ? 'film valide' : 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), image = cree('video'), duree = cree('time'), reste = f.total - f.faits, [c] = numero(f)
-    image.dataset.film = chemin('/film#t=5', f.nom); image.preload = 'metadata'; image.muted = true; vues.observe(image)
-    image.onloadedmetadata = () => { const t = Math.round(image.duration); duree.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 0)}` }
+    const li = cree('li', f.valide ? 'film valide' : 'film'), o = cree('button', 'ouvre'), vue = cree('div', 'vue'), reste = f.total - f.faits, [c] = numero(f)
+    const [image, duree] = vignettes[f.nom] ||= vignette(f.nom)
+    if (!image.src) vues.observe(image)
     vue.append(image, duree); o.title = f.nom
     if (f.valide || f.total && !reste) vue.append(icone('coche'))
-    o.append(vue, cree('b', '', f.nom), cree('span', reste && !f.valide ? 'etat reste' : 'etat', f.valide ? 'Validé' + (reste ? `, ${reste} à traiter` : '') : reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
+    o.append(vue, cree('b', '', f.nom), cree('span', reste ? 'etat reste' : 'etat', reste ? `${reste} à traiter` : f.total ? 'Tout est fait' : f.valide || +localStorage['position ' + f.nom] ? 'Vu' : 'À regarder'))
     o.onclick = () => location.hash = encodeURIComponent(f.nom)
-    li.append(cree('div', 'chapitre', c < 0 || i && numero(l[i - 1])[0] === c ? '' : c ? `Chapitre ${c}` : 'Ouverture'), o, bouton('corbeille', 'Mettre à la Corbeille', essaie(async () => {
+    const gestes = cree('div', 'gestes'), valider = bouton('coche', f.valide ? 'Annuler la validation' : 'Valider le film', () => bascule(f.nom, f.valide, reste))
+    valider.className = f.valide ? 'valider oui' : 'valider'; valider.append(f.valide ? 'Validé' : 'Valider')
+    gestes.append(bouton('corbeille', 'Mettre à la Corbeille', essaie(async () => {
       if (!confirm(`Mettre « ${f.nom} » et ses commentaires à la Corbeille ?`)) return
-      await demande(chemin('', f.nom), { method: 'DELETE' }); await accueil()
-    })))
+      await demande(chemin('', f.nom), { method: 'DELETE' }); vignettes = {}; await accueil()
+    })), valider)
+    li.append(cree('div', 'chapitre', c < 0 || i && numero(l[i - 1])[0] === c ? '' : c ? `Chapitre ${c}` : 'Ouverture'), o, gestes)
     return li
   }))
 }
@@ -273,7 +283,7 @@ const ouvre = essaie(async () => {
   finalise(); v.pause(); bande.tour = null
   film = decodeURIComponent(location.hash.slice(1)) || null
   $('accueil').hidden = !!film; $('atelier').hidden = !film
-  traits = []; choisi = boucle = null; brut = brutFilms = ''; quitteModif()
+  traits = []; choisi = boucle = null; brut = brutFilms = ''; vignettes = {}; quitteModif()
   document.title = film ? film + ' · Contrechamp' : 'Contrechamp'
   if (!film) { v.removeAttribute('src'); v.load(); return await accueil() }
   $('nom').textContent = $('nom').title = film
@@ -342,6 +352,10 @@ const valide = essaie(async (oui, f) => {
   await envoie(chemin('/valide', f), { valide: oui }); await (film ? relis() : accueil())
   dis(oui ? 'Film validé' : 'Validation annulée', oui && 'Annuler', () => valide(false, f))
 })
+function bascule(f, oui, reste) {
+  if (oui || !reste) return valide(!oui, f)
+  dis(reste > 1 ? `Il reste ${reste} commentaires à traiter` : 'Il reste un commentaire à traiter', 'Valider quand même', () => valide(true, f))
+}
 const actions = {
   lire: joue, depart: joue,
   boucler() { boucle = boucle ? null : planA(v.currentTime) || { debut: 0 }; $('boucler').ariaPressed = !!boucle },
@@ -350,11 +364,7 @@ const actions = {
   agrandir() { document.fullscreenElement ? document.exitFullscreen() : $('ecran').requestFullscreen() },
   aide() { $('touches').showModal() },
   sortir() { location.hash = '' },
-  valider() {
-    const n = visibles().filter(c => !c.fait).length, f = film
-    if (data.valide || !n) return valide(!data.valide, f)
-    dis(n > 1 ? `Il reste ${n} commentaires à traiter` : 'Il reste un commentaire à traiter', 'Valider quand même', () => valide(true, f))
-  },
+  valider() { bascule(film, data.valide, visibles().filter(c => !c.fait).length) },
   gommer() { traits = []; dessine(); $('texte').focus() },
   annuler() { quitteModif(); traits = []; dessine() },
 }
@@ -502,7 +512,7 @@ function dessine() {
     return li
   }))
   $('copier').hidden = !l.some(c => !c.fait)
-  $('valider').className = data.valide ? 'valide' : ''; $('valider').title = data.valide ? 'Annuler la validation (O)' : 'Valider le film (O)'
+  $('valider').className = data.valide ? 'valider oui' : 'valider'; $('valider').title = data.valide ? 'Annuler la validation (O)' : 'Valider le film (O)'
   $('valider').replaceChildren(icone('coche'), data.valide ? 'Film validé' : 'Valider le film')
   moment()
 }
